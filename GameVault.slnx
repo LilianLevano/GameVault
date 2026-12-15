@@ -1,0 +1,5 @@
+<Solution>
+  <Project Path="GameVault.Api/GameVault.Api.csproj" />
+  <Project Path="GameVault.App/GameVault.App.csproj" />
+  <Project Path="GameVault.Models/GameVault.Models.csproj" />
+</Solution>
