@@ -1,11 +1,25 @@
 @GameVault.Api_HostAddress = http://localhost:5081
 
-GET {{GameVault.Api_HostAddress}}/openapi/v1.json
-Accept: application/json
+# Register
+POST {{GameVault.Api_HostAddress}}/api/auth/register
+Content-Type: application/json
+
+{
+   "firstName": "Test",
+  "lastName": "User",
+  "email": "test@example.com",
+  "password": "Passw0rd!"
+}
 
 ###
 
-GET {{GameVault.Api_HostAddress}}/weatherforecast/
-Accept: application/json
+# @name login
+POST {{GameVault.Api_HostAddress}}/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "test@example.com",
+  "password": "Passw0rd!"
+}
 
 ###
