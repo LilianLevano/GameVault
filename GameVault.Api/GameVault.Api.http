@@ -23,3 +23,15 @@ Content-Type: application/json
 }
 
 ###
+
+
+# Profile without a token (expects 401)
+GET {{GameVault.Api_HostAddress}}/api/profile
+
+###
+
+# Profile with the token from the login request (expects 200)
+GET {{GameVault.Api_HostAddress}}/api/profile
+Authorization: Bearer {{login.response.body.$.token}}
+
+###
