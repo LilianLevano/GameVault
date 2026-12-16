@@ -7,7 +7,7 @@ using Microsoft.AspNetCore.Mvc;
 namespace GameVault.Api.Controllers
 {
     /// <summary>
-    /// Gives the logged-in user acces to their own profile.
+    /// Gives the logged-in user access to their own profile.
     /// </summary>
     [Authorize]
     [ApiController]
@@ -19,13 +19,13 @@ namespace GameVault.Api.Controllers
         {
             var user = await userManager.GetUserAsync(User);
 
-            // The token can stiill be valid, but the user might have been deleted in the meantime
+            // The token can still be valid, but the user might have been deleted in the meantime
             if(user is null)
             {
                 return Unauthorized();
             }
 
-            return new ProfileResponse(user.FirstName, user.LastName, user.Email);
+            return new ProfileResponse(user.FirstName, user.LastName, user.Email!);
         }
     }
 }
