@@ -15,12 +15,27 @@ partial class GameVaultDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261216124559_InitialIdentity";
+    public override string LastMigrationId => "20261219101730_AddGameVaultData";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
 #pragma warning disable 612, 618
         modelBuilder.HasAnnotation("ProductVersion", "11.0.1");
+
+        modelBuilder.Entity("DlcGame", b =>
+            {
+                b.Property<int>("DlcsId")
+                    .HasColumnType("INTEGER");
+
+                b.Property<int>("GamesId")
+                    .HasColumnType("INTEGER");
+
+                b.HasKey("DlcsId", "GamesId");
+
+                b.HasIndex("GamesId");
+
+                b.ToTable("GameDlcs");
+            });
 
         modelBuilder.Entity("GameVault.Api.Data.ApplicationUser", b =>
             {
@@ -94,6 +109,152 @@ partial class GameVaultDbContextModelSnapshot : ModelSnapshot
                     .HasDatabaseName("UserNameIndex");
 
                 b.ToTable("AspNetUsers");
+            });
+
+        modelBuilder.Entity("GameVault.Api.Data.Dlc", b =>
+            {
+                b.Property<int>("Id")
+                    .HasColumnType("INTEGER");
+
+                b.Property<string>("ImageUrl")
+                    .HasMaxLength(500)
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("Name")
+                    .IsRequired()
+                    .HasMaxLength(200)
+                    .HasColumnType("TEXT");
+
+                b.Property<DateOnly?>("Released")
+                    .HasColumnType("TEXT");
+
+                b.HasKey("Id");
+
+                b.ToTable("Dlcs");
+            });
+
+        modelBuilder.Entity("GameVault.Api.Data.Game", b =>
+            {
+                b.Property<int>("Id")
+                    .HasColumnType("INTEGER");
+
+                b.Property<string>("Description")
+                    .HasColumnType("TEXT");
+
+                b.Property<DateTime>("FetchedAt")
+                    .HasColumnType("TEXT");
+
+                b.PrimitiveCollection<string>("Genres")
+                    .IsRequired()
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("ImageUrl")
+                    .HasMaxLength(500)
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("Name")
+                    .IsRequired()
+                    .HasMaxLength(200)
+                    .HasColumnType("TEXT");
+
+                b.Property<double?>("Rating")
+                    .HasColumnType("REAL");
+
+                b.Property<DateOnly?>("Released")
+                    .HasColumnType("TEXT");
+
+                b.HasKey("Id");
+
+                b.ToTable("Games");
+            });
+
+        modelBuilder.Entity("GameVault.Api.Data.LibraryItem", b =>
+            {
+                b.Property<int>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("INTEGER");
+
+                b.Property<DateTime>("AddedAt")
+                    .HasColumnType("TEXT");
+
+                b.Property<int>("GameId")
+                    .HasColumnType("INTEGER");
+
+                b.Property<string>("Status")
+                    .IsRequired()
+                    .HasColumnType("TEXT");
+
+                b.Property<DateTime>("UpdatedAt")
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("UserId")
+                    .IsRequired()
+                    .HasColumnType("TEXT");
+
+                b.HasKey("Id");
+
+                b.HasIndex("GameId");
+
+                b.HasIndex("UserId", "GameId")
+                    .IsUnique();
+
+                b.ToTable("LibraryItems");
+            });
+
+        modelBuilder.Entity("GameVault.Api.Data.ProgressEntry", b =>
+            {
+                b.Property<int>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("INTEGER");
+
+                b.Property<DateTime>("CreatedAt")
+                    .HasColumnType("TEXT");
+
+                b.Property<int>("LibraryItemId")
+                    .HasColumnType("INTEGER");
+
+                b.Property<string>("Text")
+                    .IsRequired()
+                    .HasMaxLength(2000)
+                    .HasColumnType("TEXT");
+
+                b.Property<DateTime>("UpdatedAt")
+                    .HasColumnType("TEXT");
+
+                b.HasKey("Id");
+
+                b.HasIndex("LibraryItemId");
+
+                b.ToTable("ProgressEntries");
+            });
+
+        modelBuilder.Entity("GameVault.Api.Data.WishlistItem", b =>
+            {
+                b.Property<int>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("INTEGER");
+
+                b.Property<DateTime>("AddedAt")
+                    .HasColumnType("TEXT");
+
+                b.Property<int>("GameId")
+                    .HasColumnType("INTEGER");
+
+                b.Property<DateTime>("UpdatedAt")
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("UserId")
+                    .IsRequired()
+                    .HasColumnType("TEXT");
+
+                b.HasKey("Id");
+
+                b.HasIndex("GameId");
+
+                b.HasIndex("UserId", "GameId")
+                    .IsUnique();
+
+                b.ToTable("WishlistItems");
             });
 
         modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRole", b =>
@@ -224,6 +385,70 @@ partial class GameVaultDbContextModelSnapshot : ModelSnapshot
                 b.ToTable("AspNetUserTokens");
             });
 
+        modelBuilder.Entity("DlcGame", b =>
+            {
+                b.HasOne("GameVault.Api.Data.Dlc", null)
+                    .WithMany()
+                    .HasForeignKey("DlcsId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.HasOne("GameVault.Api.Data.Game", null)
+                    .WithMany()
+                    .HasForeignKey("GamesId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+            });
+
+        modelBuilder.Entity("GameVault.Api.Data.LibraryItem", b =>
+            {
+                b.HasOne("GameVault.Api.Data.Game", "Game")
+                    .WithMany()
+                    .HasForeignKey("GameId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
+                b.HasOne("GameVault.Api.Data.ApplicationUser", "User")
+                    .WithMany()
+                    .HasForeignKey("UserId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.Navigation("Game");
+
+                b.Navigation("User");
+            });
+
+        modelBuilder.Entity("GameVault.Api.Data.ProgressEntry", b =>
+            {
+                b.HasOne("GameVault.Api.Data.LibraryItem", "LibraryItem")
+                    .WithMany("ProgressEntries")
+                    .HasForeignKey("LibraryItemId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.Navigation("LibraryItem");
+            });
+
+        modelBuilder.Entity("GameVault.Api.Data.WishlistItem", b =>
+            {
+                b.HasOne("GameVault.Api.Data.Game", "Game")
+                    .WithMany()
+                    .HasForeignKey("GameId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
+                b.HasOne("GameVault.Api.Data.ApplicationUser", "User")
+                    .WithMany()
+                    .HasForeignKey("UserId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.Navigation("Game");
+
+                b.Navigation("User");
+            });
+
         modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRoleClaim<string>", b =>
             {
                 b.HasOne("Microsoft.AspNetCore.Identity.IdentityRole", null)
@@ -273,6 +498,11 @@ partial class GameVaultDbContextModelSnapshot : ModelSnapshot
                     .HasForeignKey("UserId")
                     .OnDelete(DeleteBehavior.Cascade)
                     .IsRequired();
+            });
+
+        modelBuilder.Entity("GameVault.Api.Data.LibraryItem", b =>
+            {
+                b.Navigation("ProgressEntries");
             });
 #pragma warning restore 612, 618
     }
