@@ -5,6 +5,8 @@ using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.IdentityModel.Tokens;
 using GameVault.Api.Services;
 using GameVault.Api.Options;
+using GameVault.Api.Services.Rawg;
+using Microsoft.Extensions.Options;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -40,6 +42,13 @@ builder.Services
     .AddOptions<AdminSeedOptions>()
     .Bind(builder.Configuration.GetSection(AdminSeedOptions.SectionName));
 
+// Rawg settings: BaseUrl and CacheDays from appsettings.json, ApiKey from user-secrets
+builder.Services
+    .AddOptions<RawgOptions>()
+    .Bind(builder.Configuration.GetSection(RawgOptions.SectionName))
+    .ValidateDataAnnotations()
+    .ValidateOnStart();
+
 // The JWT bearer handler is configured before the app is built, so it reads the same section directly
 var jwtOptions =
     builder.Configuration.GetSection(JwtOptions.SectionName).Get<JwtOptions>()
@@ -61,6 +70,18 @@ builder.Services
 builder.Services.AddScoped<TokenService>();
 
 builder.Services.AddScoped<AdminSeeder>();
+
+// Types HttpClient: the factory created RawgServices with an HttpClient alreay configured for RAWG
+builder.Services.AddHttpClient<IRawgService, RawgService>((serviceProvider, client) =>
+{
+    var rawgOptions = serviceProvider.GetRequiredService<IOptions<RawgOptions>>().Value;
+    client.BaseAddress = new Uri(rawgOptions.BaseUrl);
+
+    client.Timeout = TimeSpan.FromSeconds(10);
+});
+
+// Scoped like the DbContext it uses: one instance per HTTP request
+builder.Services.AddScoped<GameService>();
 
 builder.Services.AddControllers();
 

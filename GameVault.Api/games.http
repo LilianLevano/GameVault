@@ -1,0 +1,124 @@
+﻿# Manual tests for the game search (US2) and the game details with cache (US3).
+# Run the requests in order: the game requests reuse the token of the "login" request.
+# Watch the API console while running 10 and 11: the first call goes to RAWG, the second one comes from the cache.
+
+@baseUrl = http://localhost:5081
+@email = gamer@example.com
+@password = PassW0rd!
+@gameId = 3328
+@unknownGameId = 99999999
+@notCachedGameId = 3498
+
+
+# 1. Register the test user (expects 201 the first time, then 400 DuplicateEmail: both are fine)
+POST {{baseUrl}}/api/auth/register
+Content-Type: application/json
+
+{
+  "firstName": "Game",
+  "lastName": "Tester",
+  "email": "{{email}}",
+  "password": "{{password}}"
+}
+
+###
+
+# 2. Login (expects 200 with a token)
+# @name login
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "{{email}}",
+  "password": "{{password}}"
+}
+
+###
+
+# 3. Search - OK (expects 200: 20 items without description, totalCount, page 1, pageSize 20, hasNextPage true)
+GET {{baseUrl}}/api/games?search=witcher
+Authorization: Bearer {{login.response.body.$.token}}
+
+###
+
+# 4. Search - page 2 with 5 results per page (expects 200: 5 items, page 2, pageSize 5)
+GET {{baseUrl}}/api/games?search=witcher&page=2&pageSize=5
+Authorization: Bearer {{login.response.body.$.token}}
+
+###
+
+# 5. Search - page after the last page (expects 200 with an empty items list and hasNextPage false)
+GET {{baseUrl}}/api/games?search=witcher&page=1000
+Authorization: Bearer {{login.response.body.$.token}}
+
+###
+
+# 6. Search - missing search parameter (expects 400 with a Search error)
+GET {{baseUrl}}/api/games
+Authorization: Bearer {{login.response.body.$.token}}
+
+###
+
+# 7. Search - only spaces (expects 400 with a Search error)
+GET {{baseUrl}}/api/games?search=%20%20%20
+Authorization: Bearer {{login.response.body.$.token}}
+
+###
+
+# 8. Search - invalid page and page size (expects 400 with Page and PageSize errors)
+GET {{baseUrl}}/api/games?search=witcher&page=0&pageSize=41
+Authorization: Bearer {{login.response.body.$.token}}
+
+###
+
+# 9. Search - without a token (expects 401)
+GET {{baseUrl}}/api/games?search=witcher
+
+###
+
+# 10. Details - first call (expects 200 with the description; log: "fetched from RAWG and saved in the cache")
+GET {{baseUrl}}/api/games/{{gameId}}
+Authorization: Bearer {{login.response.body.$.token}}
+
+###
+
+# 11. Details - same game again (expects the same 200; log: "served from the cache", no HTTP request to RAWG)
+GET {{baseUrl}}/api/games/{{gameId}}
+Authorization: Bearer {{login.response.body.$.token}}
+
+###
+
+# 12. Details - id unknown on RAWG (expects 404 ProblemDetails "Game not found")
+GET {{baseUrl}}/api/games/{{unknownGameId}}
+Authorization: Bearer {{login.response.body.$.token}}
+
+###
+
+# 13. Details - id 0 (expects 404 from the route constraint, without any call to RAWG)
+GET {{baseUrl}}/api/games/0
+Authorization: Bearer {{login.response.body.$.token}}
+
+###
+
+# 14. Details - text instead of an id (expects 404 from the route constraint)
+GET {{baseUrl}}/api/games/abc
+Authorization: Bearer {{login.response.body.$.token}}
+
+###
+
+# 15. Details - without a token (expects 401)
+GET {{baseUrl}}/api/games/{{gameId}}
+
+###
+
+# --- RAWG down test (manual) ---
+# 1. Stop the API and add "Rawg": { "BaseUrl": "https://api.rawg.invalid/api/" } to appsettings.Development.json
+# 2. Make game 3328 look old (FetchedAt in 2020), start the API, run the login request (2) again
+# 3. Run 3 (expects 503), 10 (expects 200 from the expired cache) and 16 (expects 503)
+# 4. Remove the Rawg section from appsettings.Development.json, restart, run 10 again (expects an UPDATE of the row)
+
+# 16. Details - game never requested before (expects 503 while RAWG is unreachable)
+GET {{baseUrl}}/api/games/{{notCachedGameId}}
+Authorization: Bearer {{login.response.body.$.token}}
+
+###
