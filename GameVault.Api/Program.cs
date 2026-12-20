@@ -4,6 +4,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.IdentityModel.Tokens;
 using GameVault.Api.Services;
+using GameVault.Api.Options;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -26,8 +27,23 @@ builder.Services
     .AddRoles<IdentityRole>()
     .AddEntityFrameworkStores<GameVaultDbContext>();
 
-var jwtKey = builder.Configuration["Jwt:Key"]
-    ?? throw new InvalidOperationException("JWT key not configured.");
+
+// Validate at startup: the API refuses to start with a missing or invalid configuration
+builder.Services
+    .AddOptions<JwtOptions>()
+    .Bind(builder.Configuration.GetSection(JwtOptions.SectionName))
+    .ValidateDataAnnotations()
+    .ValidateOnStart();
+
+// Optional: without these settings the API still starts, it just creates no admin account
+builder.Services
+    .AddOptions<AdminSeedOptions>()
+    .Bind(builder.Configuration.GetSection(AdminSeedOptions.SectionName));
+
+// The JWT bearer handler is configured before the app is built, so it reads the same section directly
+var jwtOptions =
+    builder.Configuration.GetSection(JwtOptions.SectionName).Get<JwtOptions>()
+    ?? throw new InvalidOperationException("JWT configuration not found");
 
 builder.Services
     .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
@@ -35,20 +51,44 @@ builder.Services
     {
         options.TokenValidationParameters = new TokenValidationParameters
         {
-            ValidIssuer = builder.Configuration["Jwt:Issuer"],
-            ValidAudience = builder.Configuration["Jwt:Audience"],
-            IssuerSigningKey = new SymmetricSecurityKey(Convert.FromBase64String(jwtKey)),
+            ValidIssuer = jwtOptions.Issuer,
+            ValidAudience = jwtOptions.Audience,
+            IssuerSigningKey = new SymmetricSecurityKey(Convert.FromBase64String(jwtOptions.Key))
         };
     });
 
 
 builder.Services.AddScoped<TokenService>();
 
+builder.Services.AddScoped<AdminSeeder>();
+
 builder.Services.AddControllers();
+
+// Every error responses uses the same ProblemDetails JSON format
+builder.Services.AddProblemDetails();
+
 // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
 builder.Services.AddOpenApi();
 
 var app = builder.Build();
+
+// Creates the Admin role and the first admin account at startup, if they do not exist yet.
+// AdminSeeder uses scoped services (UserManager, DbContext) and there is no request yet, so we create a scope by hand
+using (var scope = app.Services.CreateScope())
+{
+    var seeder = scope.ServiceProvider.GetRequiredService<AdminSeeder>();
+    await seeder.SeedAsync();
+}
+
+// In production, unhandled exceptions become a generic 500 ProblemDetails without internal details
+// (in development the developer exception page keeps showing the details)
+if (!app.Environment.IsDevelopment())
+{
+    app.UseExceptionHandler();
+}
+
+// Empty error responses (e.g. the 401 from the JWT middleware, unknown routes) get a ProblemDetails body
+app.UseStatusCodePages();
 
 // Configure the HTTP request pipeline.
 if (app.Environment.IsDevelopment())

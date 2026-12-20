@@ -1,0 +1,261 @@
+﻿# Manual tests for authentication (US1): register, login, profile.
+# Run the requests in order: the profile requests reuse the token of the "login" request.
+# To run everything again with a new user, increase @run ("register" needs a new email).
+
+@baseUrl = http://localhost:5081
+@run = 3
+@email = alice{{run}}@example.com
+@password = PassW0rd!
+@newEmail = alice{{run}}.new@example.com
+@newPassword = NewPassw0rd!
+
+
+# 1. Register - OK 
+POST {{baseUrl}}/api/auth/register
+Content-Type: application/json
+
+{
+  "firstName": "Alice",
+  "lastName": "Test",
+  "email": "{{email}}",
+  "password": "{{password}}"
+}
+
+###
+
+# 2. Register - email already used (expects 400 with one DuplicateEmail error)
+POST {{baseUrl}}/api/auth/register
+Content-Type: application/json
+
+{
+  "firstName": "Alice",
+  "lastName": "Test",
+  "email": "{{email}}",
+  "password": "{{password}}"
+}
+
+###
+
+# 3. Register - weak password (expects 400 with one error per broken password rule)
+POST {{baseUrl}}/api/auth/register
+Content-Type: application/json
+
+{
+  "firstName": "Weak",
+  "lastName": "Password",
+  "email": "weak{{run}}@example.com",
+  "password": "abc"
+}
+
+###
+
+# 4. Register - missing and invalid fields (expects 400 with FirstName, LastName and Email errors)
+POST {{baseUrl}}/api/auth/register
+Content-Type: application/json
+
+{
+  "firstName": "",
+  "email": "not-an-email",
+  "password": "{{password}}"
+}
+
+###
+
+# 5. Login - OK (expects 200 with token and expiresAt)
+# @name login
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "{{email}}",
+  "password": "{{password}}"
+}
+
+###
+
+# 6. Login - wrong password (expects 401 ProblemDetails)
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "{{email}}",
+  "password": "WrongPassw0rd!"
+}
+
+###
+
+# 7. Login - unknown email (expects exactly the same 401 as the wrong password)
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "nobody{{run}}@example.com",
+  "password": "{{password}}"
+}
+
+
+###
+
+# 8. Profile - with the token from the login request (expects 200 with the profile)
+GET {{baseUrl}}/api/profile
+Authorization: Bearer {{login.response.body.$.token}}
+
+### 
+
+# 9. Profile - without a token (expects 401 ProblemDetails)
+GET {{baseUrl}}/api/profile
+
+###
+
+# 10. Profile - with a fake token (expects 401 and header WWW-Authenticate: Bearer error="invalid_token")
+GET {{baseUrl}}/api/profile
+Authorization: Bearer this.is.not-a-real-token
+
+###
+
+
+# 11. Register a second user, used by the "email already used" test (expects 201)
+POST {{baseUrl}}/api/auth/register
+Content-Type: application/json
+
+{
+  "firstName": "Bob",
+  "lastName": "Test",
+  "email": "bob{{run}}@example.com",
+  "password": "{{password}}"
+}
+
+###
+
+# 12. Update profile - OK, new names and new email (expects 200 with the updated profile)
+PUT {{baseUrl}}/api/profile
+Authorization: Bearer {{login.response.body.$.token}}
+Content-Type: application/json
+
+{
+  "firstName": "Alicia",
+  "lastName": "Updated",
+  "email": "{{newEmail}}"
+}
+
+###
+
+# 13. Update profile - email already used by another account (expects 400 with one DuplicateEmail error)
+PUT {{baseUrl}}/api/profile
+Authorization: Bearer {{login.response.body.$.token}}
+Content-Type: application/json
+
+{
+  "firstName": "Alicia",
+  "lastName": "Updated",
+  "email": "bob{{run}}@example.com"
+}
+
+###
+
+# 14. Update profile - missing and invalid fields (expects 400 with FirstName and Email errors)
+PUT {{baseUrl}}/api/profile
+Authorization: Bearer {{login.response.body.$.token}}
+Content-Type: application/json
+
+{
+  "firstName": "",
+  "lastName": "Updated",
+  "email": "not-an-email"
+}
+
+###
+
+# 15. Update profile - without a token (expects 401 ProblemDetails)
+PUT {{baseUrl}}/api/profile
+Content-Type: application/json
+
+{
+  "firstName": "Alicia",
+  "lastName": "Updated",
+  "email": "{{newEmail}}"
+}
+
+###
+
+# 16. Change password - wrong current password (expects 400 with a PasswordMismatch error)
+PUT {{baseUrl}}/api/profile/password
+Authorization: Bearer {{login.response.body.$.token}}
+Content-Type: application/json
+
+{
+  "currentPassword": "WrongPassw0rd!",
+  "newPassword": "{{newPassword}}"
+}
+
+###
+
+# 17. Change password - new password too weak (expects 400 with one error per broken password rule)
+PUT {{baseUrl}}/api/profile/password
+Authorization: Bearer {{login.response.body.$.token}}
+Content-Type: application/json
+
+{
+  "currentPassword": "{{password}}",
+  "newPassword": "abc"
+}
+
+###
+
+# 18. Change password - OK (expects 204 No Content)
+PUT {{baseUrl}}/api/profile/password
+Authorization: Bearer {{login.response.body.$.token}}
+Content-Type: application/json
+
+{
+  "currentPassword": "{{password}}",
+  "newPassword": "{{newPassword}}"
+}
+
+###
+
+# 19. Login - new email and new password (expects 200 with a token)
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "{{newEmail}}",
+  "password": "{{newPassword}}"
+}
+
+###
+
+# 20. Login - old email (expects 401: the email was changed)
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "{{email}}",
+  "password": "{{newPassword}}"
+}
+
+###
+
+# 21. Login - old password (expects 401: the password was changed)
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "{{newEmail}}",
+  "password": "{{password}}"
+}
+
+###
+
+# 22. Login - admin account created at startup (expects 200; the token contains "role": "Admin")
+# The password is read from user-secrets through http-client.env.json: select the "dev" environment first
+# @name adminLogin
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "admin@example.com",
+  "password": "{{adminPassword}}"
+}
+
+###

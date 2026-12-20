@@ -11,7 +11,7 @@ namespace GameVault.Api.Controllers
     /// </summary>
     [ApiController]
     [Route("api/[controller]")]
-    public class AuthController(UserManager<ApplicationUser> userManager, TokenService tokenService) : ControllerBase
+    public class AuthController(UserManager<ApplicationUser> userManager, TokenService tokenService, ILogger<AuthController> logger) : ControllerBase
     {
         [HttpPost("register")]
         public async Task<IActionResult> Register(RegisterRequest request)
@@ -30,11 +30,19 @@ namespace GameVault.Api.Controllers
             {
                 foreach(var error in result.Errors)
                 {
+                    // UserName is always the email, so this error would repeat the "email already taken" message
+                    if(error.Code == "DuplicateUserName")
+                    {
+                        continue;
+                    }
+
                     ModelState.AddModelError(error.Code, error.Description);
                 }
 
                 return ValidationProblem(ModelState);
             }
+
+            logger.LogInformation("New user registered with id {UserId}", user.Id);
 
             return Created();
         }
@@ -47,9 +55,11 @@ namespace GameVault.Api.Controllers
             //Same response for an unknowm email and a wrong password, so callers cannot find out which emails exists
             if (user is null || !await userManager.CheckPasswordAsync(user, request.Password))
             {
+                logger.LogWarning("Failed login attempt for {Email}", request.Email);
                 return Unauthorized();
             }
 
+            logger.LogInformation("User {UserId} logged in", user.Id);
             return await tokenService.CreateTokenAsync(user);
         }
     }

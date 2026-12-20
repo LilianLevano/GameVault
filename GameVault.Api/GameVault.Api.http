@@ -1,37 +1,6 @@
 @GameVault.Api_HostAddress = http://localhost:5081
 
-# Register
-POST {{GameVault.Api_HostAddress}}/api/auth/register
-Content-Type: application/json
-
-{
-   "firstName": "Test",
-  "lastName": "User",
-  "email": "test@example.com",
-  "password": "Passw0rd!"
-}
-
-###
-
-# @name login
-POST {{GameVault.Api_HostAddress}}/api/auth/login
-Content-Type: application/json
-
-{
-  "email": "test@example.com",
-  "password": "Passw0rd!"
-}
-
-###
-
-
-# Profile without a token (expects 401)
-GET {{GameVault.Api_HostAddress}}/api/profile
-
-###
-
-# Profile with the token from the login request (expects 200)
-GET {{GameVault.Api_HostAddress}}/api/profile
-Authorization: Bearer {{login.response.body.$.token}}
+# Health check (expects 200)
+GET {{GameVault.Api_HostAddress}}/api/ping
 
 ###

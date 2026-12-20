@@ -9,6 +9,6 @@ namespace GameVault.Models
     public record RegisterRequest(
         [Required, MaxLength(100)] string FirstName,
         [Required, MaxLength(100)] string LastName,
-        [Required, EmailAddress] string Email,
+        [Required, EmailAddress, MaxLength(256)] string Email,
         [Required] string Password);
 }
