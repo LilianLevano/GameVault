@@ -1,8 +1,12 @@
-﻿namespace GameVault.Models
+﻿using System.Text.Json.Serialization;
+
+namespace GameVault.Models
 {
     /// <summary>
-    /// Where tuse user stands with a game in their library
+    /// Where the user stands with a game in their library. 
+    /// Written as text in the JSON ("Playing"), both in the API and in the app?
     /// </summary>
+    [JsonConverter(typeof(JsonStringEnumConverter<LibraryStatus>))]
     public enum LibraryStatus
     {
         Backlog,

@@ -193,7 +193,7 @@ namespace GameVault.Api.Services
             dlc.Released);
 
         // Details: everything comes from the Games table
-        private static GameDto ToDto(Game game) => new(
+        internal static GameDto ToDto(Game game) => new(
             game.Id,
             game.Name,
             game.Description,

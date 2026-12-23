@@ -1,0 +1,287 @@
+﻿# Manual tests for the library (US5, US6) and the progress log (US7).
+# Run the requests in order: the later ones reuse the tokens and the ids of the earlier ones.
+# Request 32 removes the game again, so the whole file can be run several times.
+
+@baseUrl = http://localhost:5081
+@email = gamer2@example.com
+@otherEmail = other@example.com
+@password = PassW0rd!
+@gameId = 3328
+@unknownGameId = 99999999
+# Choose a game that was never opened before
+@notCachedGameId = 58175
+
+
+# 1. Register the first user (expects 201 the first time, then 400 DuplicateEmail: both are fine)
+POST {{baseUrl}}/api/auth/register
+Content-Type: application/json
+
+{
+  "firstName": "Game",
+  "lastName": "Tester",
+  "email": "{{email}}",
+  "password": "{{password}}"
+}
+
+###
+
+# 2. Register the second user (same remark)
+POST {{baseUrl}}/api/auth/register
+Content-Type: application/json
+
+{
+  "firstName": "Other",
+  "lastName": "Tester",
+  "email": "{{otherEmail}}",
+  "password": "{{password}}"
+}
+
+###
+
+# 3. Login - first user (expects 200 with a token)
+# @name login
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "{{email}}",
+  "password": "{{password}}"
+}
+
+###
+
+# 4. Login - second user (expects 200 with a token)
+# @name otherLogin
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "{{otherEmail}}",
+  "password": "{{password}}"
+}
+
+###
+
+# 5. Library - without a token (expects 401)
+GET {{baseUrl}}/api/library
+
+###
+
+# 6. Add - OK (expects 201, a Location header, status "Playing" as text and dates ending with Z)
+# @name added
+POST {{baseUrl}}/api/library
+Authorization: Bearer {{login.response.body.$.token}}
+Content-Type: application/json
+
+{ "gameId": {{gameId}}, "status": "Playing" }
+
+###
+
+# 7. Add - same game again (expects 409 "Game already in library")
+POST {{baseUrl}}/api/library
+Authorization: Bearer {{login.response.body.$.token}}
+Content-Type: application/json
+
+{ "gameId": {{gameId}}, "status": "Backlog" }
+
+###
+
+# 8. Add - game unknown on RAWG (expects 404 "Game not found")
+POST {{baseUrl}}/api/library
+Authorization: Bearer {{login.response.body.$.token}}
+Content-Type: application/json
+
+{ "gameId": {{unknownGameId}}, "status": "Backlog" }
+
+###
+
+# 9. Add - invalid game id (expects 400)
+POST {{baseUrl}}/api/library
+Authorization: Bearer {{login.response.body.$.token}}
+Content-Type: application/json
+
+{ "gameId": 0, "status": "Backlog" }
+
+###
+
+# 10. Add - unknown status (expects 400)
+POST {{baseUrl}}/api/library
+Authorization: Bearer {{login.response.body.$.token}}
+Content-Type: application/json
+
+{ "gameId": {{gameId}}, "status": "Finished" }
+
+###
+
+# 11. Library - list (expects 200 with the game of 6)
+GET {{baseUrl}}/api/library
+Authorization: Bearer {{login.response.body.$.token}}
+
+###
+
+# 12. Library - one item (expects 200, dates still ending with Z)
+GET {{baseUrl}}/api/library/{{added.response.body.$.id}}
+Authorization: Bearer {{login.response.body.$.token}}
+
+###
+
+# 13. Library - unknown item (expects 404 "Library item not found")
+GET {{baseUrl}}/api/library/999999
+Authorization: Bearer {{login.response.body.$.token}}
+
+###
+
+# 14. Status - OK (expects 200, status "Completed", newer updatedAt, same addedAt)
+PUT {{baseUrl}}/api/library/{{added.response.body.$.id}}
+Authorization: Bearer {{login.response.body.$.token}}
+Content-Type: application/json
+
+{ "status": "Completed" }
+
+###
+
+# 15. Status - unknown value (expects 400)
+PUT {{baseUrl}}/api/library/{{added.response.body.$.id}}
+Authorization: Bearer {{login.response.body.$.token}}
+Content-Type: application/json
+
+{ "status": "Finished" }
+
+###
+
+# 16. Log - empty (expects 200 with an empty list)
+GET {{baseUrl}}/api/library/{{added.response.body.$.id}}/entries
+Authorization: Bearer {{login.response.body.$.token}}
+
+###
+
+# 17. Log - add an entry (expects 201)
+# @name entry
+POST {{baseUrl}}/api/library/{{added.response.body.$.id}}/entries
+Authorization: Bearer {{login.response.body.$.token}}
+Content-Type: application/json
+
+{ "text": "Finished the prologue." }
+
+###
+
+# 18. Log - add a second entry (expects 201)
+POST {{baseUrl}}/api/library/{{added.response.body.$.id}}/entries
+Authorization: Bearer {{login.response.body.$.token}}
+Content-Type: application/json
+
+{ "text": "Arrived in Velen." }
+
+###
+
+# 19. Log - empty text (expects 400)
+POST {{baseUrl}}/api/library/{{added.response.body.$.id}}/entries
+Authorization: Bearer {{login.response.body.$.token}}
+Content-Type: application/json
+
+{ "text": "" }
+
+###
+
+# 20. Log - list (expects 200 with 2 entries, "Arrived in Velen." first)
+GET {{baseUrl}}/api/library/{{added.response.body.$.id}}/entries
+Authorization: Bearer {{login.response.body.$.token}}
+
+###
+
+# 21. Log - edit the first entry (expects 200, new text, newer updatedAt, same createdAt)
+PUT {{baseUrl}}/api/library/{{added.response.body.$.id}}/entries/{{entry.response.body.$.id}}
+Authorization: Bearer {{login.response.body.$.token}}
+Content-Type: application/json
+
+{ "text": "Finished the prologue in White Orchard." }
+
+###
+
+# 22. Other user - library (expects 200 without the game of the first user)
+GET {{baseUrl}}/api/library
+Authorization: Bearer {{otherLogin.response.body.$.token}}
+
+###
+
+# 23. Other user - read the item (expects 404)
+GET {{baseUrl}}/api/library/{{added.response.body.$.id}}
+Authorization: Bearer {{otherLogin.response.body.$.token}}
+
+###
+
+# 24. Other user - change the status (expects 404)
+PUT {{baseUrl}}/api/library/{{added.response.body.$.id}}
+Authorization: Bearer {{otherLogin.response.body.$.token}}
+Content-Type: application/json
+
+{ "status": "Dropped" }
+
+###
+
+# 25. Other user - delete the item (expects 404)
+DELETE {{baseUrl}}/api/library/{{added.response.body.$.id}}
+Authorization: Bearer {{otherLogin.response.body.$.token}}
+
+###
+
+# 26. Other user - read the log (expects 404)
+GET {{baseUrl}}/api/library/{{added.response.body.$.id}}/entries
+Authorization: Bearer {{otherLogin.response.body.$.token}}
+
+###
+
+# 27. Other user - add an entry (expects 404)
+POST {{baseUrl}}/api/library/{{added.response.body.$.id}}/entries
+Authorization: Bearer {{otherLogin.response.body.$.token}}
+Content-Type: application/json
+
+{ "text": "Not mine." }
+
+###
+
+# 28. Other user - edit an entry (expects 404)
+PUT {{baseUrl}}/api/library/{{added.response.body.$.id}}/entries/{{entry.response.body.$.id}}
+Authorization: Bearer {{otherLogin.response.body.$.token}}
+Content-Type: application/json
+
+{ "text": "Not mine." }
+
+###
+
+# 29. Other user - delete an entry (expects 404)
+DELETE {{baseUrl}}/api/library/{{added.response.body.$.id}}/entries/{{entry.response.body.$.id}}
+Authorization: Bearer {{otherLogin.response.body.$.token}}
+
+###
+
+# 30. Log - delete an entry (expects 204)
+DELETE {{baseUrl}}/api/library/{{added.response.body.$.id}}/entries/{{entry.response.body.$.id}}
+Authorization: Bearer {{login.response.body.$.token}}
+
+###
+
+# 31. Log - delete it again (expects 404 "Progress entry not found")
+DELETE {{baseUrl}}/api/library/{{added.response.body.$.id}}/entries/{{entry.response.body.$.id}}
+Authorization: Bearer {{login.response.body.$.token}}
+
+###
+
+# 32. Remove - OK (expects 204, the remaining entry is deleted too)
+DELETE {{baseUrl}}/api/library/{{added.response.body.$.id}}
+Authorization: Bearer {{login.response.body.$.token}}
+
+###
+
+# 33. Log of the removed item (expects 404 "Library item not found")
+GET {{baseUrl}}/api/library/{{added.response.body.$.id}}/entries
+Authorization: Bearer {{login.response.body.$.token}}
+
+###
+
+# 34. RAWG down test - game never requested before (expects 503). Follow the "RAWG down test" of games.http first
+POST {{baseUrl}}/api/library
+Authorization: Bearer {{login.response.body.$.token}}
+Content-Type: application/json
+
+{ "gameId": {{notCachedGameId}}, "status": "Backlog" }

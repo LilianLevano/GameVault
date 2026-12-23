@@ -91,6 +91,8 @@ builder.Services.AddHttpClient<IRawgService, RawgService>((serviceProvider, clie
 // Scoped like the DbContext it uses: one instance per HTTP request
 builder.Services.AddScoped<GameService>();
 
+builder.Services.AddScoped<LibraryService>();
+
 builder.Services.AddControllers();
 
 // Every error responses uses the same ProblemDetails JSON format

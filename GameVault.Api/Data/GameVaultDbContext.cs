@@ -15,6 +15,12 @@ namespace GameVault.Api.Data
         public DbSet<WishlistItem> WishlistItems { get; set; }
         public DbSet<ProgressEntry> ProgressEntries { get; set; }
 
+        protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
+        {
+            // Applies to every DateTime of every entity. The column type does not change, so no migration is needed
+            configurationBuilder.Properties<DateTime>().HaveConversion<UtcDateTimeConverter>();
+        }
+
         protected override void OnModelCreating(ModelBuilder builder)
         {
             // Identity configures its own tables (keys, indexes) here, so it must run first
