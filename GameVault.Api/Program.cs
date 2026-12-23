@@ -16,8 +16,9 @@ var builder = WebApplication.CreateBuilder(args);
 var connectionString = builder.Configuration.GetConnectionString("DefaultConnection") 
     ?? throw new InvalidOperationException("Connection string 'DefaultConnection' not found.");
 
-builder.Services.AddDbContext<GameVaultDbContext>(options => 
-    options.UseSqlite(connectionString));
+// EnableRetryOnFailure: retries when the connection drops for a moment (e.g. Azure SQL waking up from pause)
+builder.Services.AddDbContext<GameVaultDbContext>(options =>
+    options.UseSqlServer(connectionString, sqlOptions => sqlOptions.EnableRetryOnFailure()));
 
 // AddIdentityCore does not register cookie authentication, so the API returns 401 instead of redirecting to a login page
 builder.Services
@@ -41,6 +42,11 @@ builder.Services
 builder.Services
     .AddOptions<AdminSeedOptions>()
     .Bind(builder.Configuration.GetSection(AdminSeedOptions.SectionName));
+
+// Optional: without these settings the API still starts, it just created no demo account
+builder.Services
+    .AddOptions<DemoSeedOptions>()
+    .Bind(builder.Configuration.GetSection(DemoSeedOptions.SectionName));
 
 // Rawg settings: BaseUrl and CacheDays from appsettings.json, ApiKey from user-secrets
 builder.Services
@@ -71,6 +77,8 @@ builder.Services.AddScoped<TokenService>();
 
 builder.Services.AddScoped<AdminSeeder>();
 
+builder.Services.AddScoped<DemoSeeder>();
+
 // Types HttpClient: the factory created RawgServices with an HttpClient alreay configured for RAWG
 builder.Services.AddHttpClient<IRawgService, RawgService>((serviceProvider, client) =>
 {
@@ -93,12 +101,19 @@ builder.Services.AddOpenApi();
 
 var app = builder.Build();
 
-// Creates the Admin role and the first admin account at startup, if they do not exist yet.
-// AdminSeeder uses scoped services (UserManager, DbContext) and there is no request yet, so we create a scope by hand
+// Prepares the database at startup: applies the missing migrations, then creates the Admin role and the first admin account.
+// The DbContext and AdminSeeder are scoped services and there is no request yet, so we create a scope by hand
 using (var scope = app.Services.CreateScope())
 {
+    // Creates the database if it does not exist yet. Must run before the seeders, which need the tables
+    var db = scope.ServiceProvider.GetRequiredService<GameVaultDbContext>();
+    await db.Database.MigrateAsync();
+
     var seeder = scope.ServiceProvider.GetRequiredService<AdminSeeder>();
     await seeder.SeedAsync();
+
+    var demoSeeder = scope.ServiceProvider.GetRequiredService<DemoSeeder>();
+    await demoSeeder.SeedAsync();
 }
 
 // In production, unhandled exceptions become a generic 500 ProblemDetails without internal details

@@ -98,9 +98,10 @@ namespace GameVault.Api.Services
             }
 
             // Insert or update: the same fields are copied in both cases
-            game.Name = rawgGame.Name;
+            // Respects the MaxLength of the Game entity: SQL Server rejects longer values. A cut URL would not work, so it becomes null
+            game.Name = rawgGame.Name.Length > 200 ? rawgGame.Name[..200] : rawgGame.Name;
             game.Description = rawgGame.DescriptionRaw;
-            game.ImageUrl = rawgGame.BackgroundImage;
+            game.ImageUrl = rawgGame.BackgroundImage?.Length > 500 ? null : rawgGame.BackgroundImage;
             game.Released = rawgGame.Released;
             game.Rating = ToRating(rawgGame.Rating);
             game.Genres = rawgGame.Genres.Select(genre => genre.Name).ToList();
