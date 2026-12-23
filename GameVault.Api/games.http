@@ -1,4 +1,4 @@
-﻿# Manual tests for the game search (US2) and the game details with cache (US3).
+﻿# Manual tests for the game search with genre filter (US2, US4), the game details with cache (US3) and the DLC (US4).
 # Run the requests in order: the game requests reuse the token of the "login" request.
 # Watch the API console while running 10 and 11: the first call goes to RAWG, the second one comes from the cache.
 
@@ -8,6 +8,8 @@
 @gameId = 3328
 @unknownGameId = 99999999
 @notCachedGameId = 3498
+@noDlcGameId = 43050
+@sharedDlcGameId = 13537
 
 
 # 1. Register the test user (expects 201 the first time, then 400 DuplicateEmail: both are fine)
@@ -53,13 +55,13 @@ Authorization: Bearer {{login.response.body.$.token}}
 
 ###
 
-# 6. Search - missing search parameter (expects 400 with a Search error)
+# 6. Search - neither search nor genre (expects 400 with Search and Genre errors)
 GET {{baseUrl}}/api/games
 Authorization: Bearer {{login.response.body.$.token}}
 
 ###
 
-# 7. Search - only spaces (expects 400 with a Search error)
+# 7. Search - only spaces and no genre (expects 400 with Search and Genre errors)
 GET {{baseUrl}}/api/games?search=%20%20%20
 Authorization: Bearer {{login.response.body.$.token}}
 
@@ -114,11 +116,80 @@ GET {{baseUrl}}/api/games/{{gameId}}
 # --- RAWG down test (manual) ---
 # 1. Stop the API and add "Rawg": { "BaseUrl": "https://api.rawg.invalid/api/" } to appsettings.Development.json
 # 2. Make game 3328 look old (FetchedAt in 2020), start the API, run the login request (2) again
-# 3. Run 3 (expects 503), 10 (expects 200 from the expired cache) and 16 (expects 503)
+# 3. Run 3 (expects 503), 10 and 21 (expect 200 from the expired cache), 16 and 27 (expect 503)
 # 4. Remove the Rawg section from appsettings.Development.json, restart, run 10 again (expects an UPDATE of the row)
 
 # 16. Details - game never requested before (expects 503 while RAWG is unreachable)
 GET {{baseUrl}}/api/games/{{notCachedGameId}}
+Authorization: Bearer {{login.response.body.$.token}}
+
+###
+
+
+# 17. Search - text and genre (expects 200: fewer results than request 3)
+GET {{baseUrl}}/api/games?search=witcher&genre=role-playing-games-rpg
+Authorization: Bearer {{login.response.body.$.token}}
+
+###
+
+# 18. Search - genre only (expects 200: every item has the genre "Action")
+GET {{baseUrl}}/api/games?genre=action
+Authorization: Bearer {{login.response.body.$.token}}
+
+###
+
+# 19. Search - displayed name instead of a slug (expects 400 with a Genre error)
+GET {{baseUrl}}/api/games?genre=RPG
+Authorization: Bearer {{login.response.body.$.token}}
+
+###
+
+# 20. Search - valid slug but unknown genre (expects 200 with an empty items list)
+GET {{baseUrl}}/api/games?genre=not-a-genre
+Authorization: Bearer {{login.response.body.$.token}}
+
+###
+
+
+# 21. DLC - first call (expects 200 with the DLC list; log: "fetched from RAWG and saved in the cache")
+GET {{baseUrl}}/api/games/{{gameId}}/dlcs
+Authorization: Bearer {{login.response.body.$.token}}
+
+###
+
+# 22. DLC - same game again (expects the same DLC; log: "served from the cache")
+GET {{baseUrl}}/api/games/{{gameId}}/dlcs
+Authorization: Bearer {{login.response.body.$.token}}
+
+###
+
+# 23. DLC - game without DLC (expects 200 with an empty list)
+GET {{baseUrl}}/api/games/{{noDlcGameId}}/dlcs
+Authorization: Bearer {{login.response.body.$.token}}
+
+###
+
+# 24. DLC - id unknown on RAWG (expects 404 ProblemDetails "Game not found")
+GET {{baseUrl}}/api/games/{{unknownGameId}}/dlcs
+Authorization: Bearer {{login.response.body.$.token}}
+
+###
+
+# 25. DLC - without a token (expects 401)
+GET {{baseUrl}}/api/games/{{gameId}}/dlcs
+
+###
+
+
+# 26. DLC - game sharing a DLC with Portal, run after /games/13536/dlcs (expects 200, no duplicate key error)
+GET {{baseUrl}}/api/games/{{sharedDlcGameId}}/dlcs
+Authorization: Bearer {{login.response.body.$.token}}
+
+###
+
+
+# 27. DLC - game never requested before (expects 503 while RAWG is unreachable, see "RAWG down test")
+GET {{baseUrl}}/api/games/{{notCachedGameId}}/dlcs
 Authorization: Bearer {{login.response.body.$.token}}
 
 ###

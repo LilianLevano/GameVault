@@ -57,6 +57,35 @@ namespace GameVault.Api.Controllers
         private ObjectResult RawgUnavailable() => Problem(
             statusCode: StatusCodes.Status503ServiceUnavailable,
             title: "Game catalogue unavailable",
-            detail: "RAWG could not be reached. Please try again later.");    
+            detail: "RAWG could not be reached. Please try again later.");
+
+
+        // GET api/games/5/dlcs
+        [HttpGet("{id:int:min(1)}/dlcs")]
+        public async Task<ActionResult<List<DlcDto>>> GetDlcs(int id, CancellationToken cancellationToken)
+        {
+            try
+            {
+                var dlcs = await gameService.GetDlcsAsync(id, cancellationToken);
+
+                if (dlcs is null)
+                {
+                    return Problem(
+                    statusCode: StatusCodes.Status404NotFound,
+                     title: "Game not found",
+                    detail: $"No game with id {id} exists on RAWG.");
+                }
+
+                return dlcs;
+  
+            }
+            catch (RawgUnavailableException)
+            {
+                return RawgUnavailable();
+            }
+
+            
+        }
     }
+
 }

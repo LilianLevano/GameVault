@@ -27,6 +27,7 @@ namespace GameVault.Api.Services.Rawg
             var url = BuildUrl("games", new Dictionary<string, string?>
             {
                 ["search"] = request.Search,
+                ["genres"] = request.Genre,
                 ["page"] = request.Page.ToString(),
                 ["page_size"] = request.PageSize.ToString()
             });
@@ -104,6 +105,33 @@ namespace GameVault.Api.Services.Rawg
             logger.LogError("RAWG answered with status code {StatusCode}", (int)response.StatusCode);
             response.Dispose();
             throw new RawgUnavailableException();
+        }
+
+        /// <summary>
+        /// DLC and special editions of a game. Only the first 40 are read (RAWG max. per page
+        /// </summary>
+        public async Task<List<RawgGame>> GetAdditionsAsync(int gameId, CancellationToken cancellationToken)
+        {
+            var url = BuildUrl($"games/{gameId}/additions", new Dictionary<string, string?>
+            {
+                ["page_size"] = "40"
+            });
+
+            using var response = await GetAsync(url, cancellationToken);
+
+            if(response.StatusCode == HttpStatusCode.NotFound)
+            {
+                return [];
+            }
+
+            var additions = await response.Content.ReadFromJsonAsync<RawgListResponse<RawgGame>>(JsonOptions, cancellationToken) ?? new RawgListResponse<RawgGame>();
+
+            if(additions.Count > additions.Results.Count)
+            {
+                logger.LogWarning("Game {GameId} has {TotalCount} additions on RAWG, only the first {KeptCount} are kept", gameId, additions.Count, additions.Results.Count);
+            }
+
+            return additions.Results;
         }
     }
 }

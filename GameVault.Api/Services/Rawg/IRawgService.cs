@@ -10,5 +10,7 @@ namespace GameVault.Api.Services.Rawg
         Task<RawgListResponse<RawgGame>> SearchGamesAsync(GameSearchRequest request, CancellationToken cancellationToken);
 
         Task<RawgGame?> GetGameAsync(int id, CancellationToken cancellationToken);
+
+        Task<List<RawgGame>> GetAdditionsAsync(int gameId, CancellationToken cancellationToken);
     }
 }
