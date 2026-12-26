@@ -1,0 +1,240 @@
+﻿# Manual tests for the wishlist (US8).
+# Run the requests in order: the later ones reuse the tokens and the ids of the earlier ones.
+# Requests 25 and 27 clean everything up, so the whole file can be run several times.
+
+@baseUrl = http://localhost:5081
+@email = wisher@example.com
+@otherEmail = otherwisher@example.com
+@password = PassW0rd!
+@gameId = 4200
+@ownedGameId = 3328
+@unknownGameId = 99999999
+# Choose a game that was never opened before
+@notCachedGameId = 58175
+
+
+# 1. Register the first user (expects 201 the first time, then 400 DuplicateEmail: both are fine)
+POST {{baseUrl}}/api/auth/register
+Content-Type: application/json
+
+{
+  "firstName": "Wish",
+  "lastName": "Tester",
+  "email": "{{email}}",
+  "password": "{{password}}"
+}
+
+###
+
+# 2. Register the second user (same remark)
+POST {{baseUrl}}/api/auth/register
+Content-Type: application/json
+
+{
+  "firstName": "Other",
+  "lastName": "Tester",
+  "email": "{{otherEmail}}",
+  "password": "{{password}}"
+}
+
+###
+
+# 3. Login - first user (expects 200 with a token)
+# @name login
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "{{email}}",
+  "password": "{{password}}"
+}
+
+###
+
+# 4. Login - second user (expects 200 with a token)
+# @name otherLogin
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "{{otherEmail}}",
+  "password": "{{password}}"
+}
+
+###
+
+# 5. Wishlist - without a token (expects 401)
+GET {{baseUrl}}/api/wishlist
+
+###
+
+# 6. Add - OK (expects 201, a Location header and dates ending with Z)
+# @name added
+POST {{baseUrl}}/api/wishlist
+Authorization: Bearer {{login.response.body.$.token}}
+Content-Type: application/json
+
+{ "gameId": {{gameId}} }
+
+###
+
+# 7. Add - same game again (expects 409 "Game already on wishlist")
+POST {{baseUrl}}/api/wishlist
+Authorization: Bearer {{login.response.body.$.token}}
+Content-Type: application/json
+
+{ "gameId": {{gameId}} }
+
+###
+
+# 8. Add - game unknown on RAWG (expects 404 "Game not found")
+POST {{baseUrl}}/api/wishlist
+Authorization: Bearer {{login.response.body.$.token}}
+Content-Type: application/json
+
+{ "gameId": {{unknownGameId}} }
+
+###
+
+# 9. Add - invalid game id (expects 400)
+POST {{baseUrl}}/api/wishlist
+Authorization: Bearer {{login.response.body.$.token}}
+Content-Type: application/json
+
+{ "gameId": 0 }
+
+###
+
+# 10. Wishlist - list (expects 200 with the game of 6, description null)
+GET {{baseUrl}}/api/wishlist
+Authorization: Bearer {{login.response.body.$.token}}
+
+###
+
+# 11. Wishlist - one item (expects 200, dates still ending with Z)
+GET {{baseUrl}}/api/wishlist/{{added.response.body.$.id}}
+Authorization: Bearer {{login.response.body.$.token}}
+
+###
+
+# 12. Wishlist - unknown item (expects 404 "Wishlist item not found")
+GET {{baseUrl}}/api/wishlist/999999
+Authorization: Bearer {{login.response.body.$.token}}
+
+###
+
+# 13. Put another game in the library (expects 201)
+# @name owned
+POST {{baseUrl}}/api/library
+Authorization: Bearer {{login.response.body.$.token}}
+Content-Type: application/json
+
+{ "gameId": {{ownedGameId}}, "status": "Playing" }
+
+###
+
+# 14. Add - game already in the library (expects 409 "Game already in library")
+POST {{baseUrl}}/api/wishlist
+Authorization: Bearer {{login.response.body.$.token}}
+Content-Type: application/json
+
+{ "gameId": {{ownedGameId}} }
+
+###
+
+# 15. Other user - wishlist (expects 200 without the game of the first user)
+GET {{baseUrl}}/api/wishlist
+Authorization: Bearer {{otherLogin.response.body.$.token}}
+
+###
+
+# 16. Other user - read the item (expects 404)
+GET {{baseUrl}}/api/wishlist/{{added.response.body.$.id}}
+Authorization: Bearer {{otherLogin.response.body.$.token}}
+
+###
+
+# 17. Other user - delete the item (expects 404)
+DELETE {{baseUrl}}/api/wishlist/{{added.response.body.$.id}}
+Authorization: Bearer {{otherLogin.response.body.$.token}}
+
+###
+
+# 18. Other user - add the same game (expects 201: a game is unique per user, not for everybody)
+# @name otherAdded
+POST {{baseUrl}}/api/wishlist
+Authorization: Bearer {{otherLogin.response.body.$.token}}
+Content-Type: application/json
+
+{ "gameId": {{gameId}} }
+
+###
+
+# 19. Other user - remove their own item (expects 204)
+DELETE {{baseUrl}}/api/wishlist/{{otherAdded.response.body.$.id}}
+Authorization: Bearer {{otherLogin.response.body.$.token}}
+
+###
+
+# 20. Bought - add the wishlist game to the library (expects 201)
+# @name bought
+POST {{baseUrl}}/api/library
+Authorization: Bearer {{login.response.body.$.token}}
+Content-Type: application/json
+
+{ "gameId": {{gameId}}, "status": "Backlog" }
+
+###
+
+# 21. Bought - the game left the wishlist by itself (expects 200 with an empty list)
+GET {{baseUrl}}/api/wishlist
+Authorization: Bearer {{login.response.body.$.token}}
+
+###
+
+# 22. Bought - the old wishlist item is gone (expects 404 "Wishlist item not found")
+GET {{baseUrl}}/api/wishlist/{{added.response.body.$.id}}
+Authorization: Bearer {{login.response.body.$.token}}
+
+###
+
+# 23. Remove the game from the library (expects 204)
+DELETE {{baseUrl}}/api/library/{{bought.response.body.$.id}}
+Authorization: Bearer {{login.response.body.$.token}}
+
+###
+
+# 24. Add - possible again, the game is no longer in the library (expects 201)
+# @name addedAgain
+POST {{baseUrl}}/api/wishlist
+Authorization: Bearer {{login.response.body.$.token}}
+Content-Type: application/json
+
+{ "gameId": {{gameId}} }
+
+###
+
+# 25. Remove - OK (expects 204)
+DELETE {{baseUrl}}/api/wishlist/{{addedAgain.response.body.$.id}}
+Authorization: Bearer {{login.response.body.$.token}}
+
+###
+
+# 26. Remove - same item again (expects 404 "Wishlist item not found")
+DELETE {{baseUrl}}/api/wishlist/{{addedAgain.response.body.$.id}}
+Authorization: Bearer {{login.response.body.$.token}}
+
+###
+
+# 27. Clean up - remove the game of 13 from the library (expects 204)
+DELETE {{baseUrl}}/api/library/{{owned.response.body.$.id}}
+Authorization: Bearer {{login.response.body.$.token}}
+
+###
+
+# 28. RAWG down test - game never requested before (expects 503). Follow the "RAWG down test" of games.http first
+POST {{baseUrl}}/api/wishlist
+Authorization: Bearer {{login.response.body.$.token}}
+Content-Type: application/json
+
+{ "gameId": {{notCachedGameId}} }

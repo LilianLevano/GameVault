@@ -93,6 +93,8 @@ builder.Services.AddScoped<GameService>();
 
 builder.Services.AddScoped<LibraryService>();
 
+builder.Services.AddScoped<WishlistService>();
+
 builder.Services.AddControllers();
 
 // Every error responses uses the same ProblemDetails JSON format

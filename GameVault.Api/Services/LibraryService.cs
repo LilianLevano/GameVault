@@ -1,7 +1,6 @@
 ﻿using GameVault.Api.Data;
 using GameVault.Models;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Data.SqlClient;
 
 namespace GameVault.Api.Services
 {
@@ -12,7 +11,7 @@ namespace GameVault.Api.Services
     public class LibraryService(GameVaultDbContext db, GameService gameService, ILogger<LibraryService> logger)
     {
 
-        private static LibraryItemDto toDto(LibraryItem item, GameDto game) => new (
+        private static LibraryItemDto ToDto(LibraryItem item, GameDto game) => new (
             item.Id,
             game,
             item.Status,
@@ -24,7 +23,7 @@ namespace GameVault.Api.Services
         {
             var items = await db.LibraryItems.AsNoTracking().Include(item => item.Game).Where(item => item.UserId == userId).OrderByDescending(item => item.UpdatedAt).ToListAsync(cancellationToken);
 
-            return items.Select(item => toDto(item, GameService.ToDto(item.Game) with { Description = null })).ToList();
+            return items.Select(item => ToDto(item, GameService.ToDto(item.Game) with { Description = null })).ToList();
         }
 
         public async Task<LibraryItemDto?> GetItemAsync(string userId, int id, CancellationToken cancellationToken)
@@ -36,7 +35,7 @@ namespace GameVault.Api.Services
                 return null;
             }
 
-            return toDto(item, GameService.ToDto(item.Game));
+            return ToDto(item, GameService.ToDto(item.Game));
         }
 
         public async Task<LibraryItemDto?> AddAsync (string userId, AddLibraryItemRequest request, CancellationToken cancellationToken)
@@ -68,18 +67,25 @@ namespace GameVault.Api.Services
 
             db.LibraryItems.Add(item);
 
+            var wishlistItem = await db.WishlistItems.FirstOrDefaultAsync(item => item.GameId == request.GameId && item.UserId == userId, cancellationToken);
+
+            if(wishlistItem is not null)
+            {
+                db.WishlistItems.Remove(wishlistItem);
+            }
+
             try
             {
                await db.SaveChangesAsync(cancellationToken);
             }
-            catch(DbUpdateException ex) when (IsDuplicateKey(ex))
+            catch(DbUpdateException ex) when (ex.IsDuplicateKey())
             {
                 throw new DuplicateLibraryItemException(request.GameId, ex);
             }
 
             logger.LogInformation("User {UserId} added a Game {GameId} to their library.", userId, request.GameId);
 
-            return toDto(item, game);
+            return ToDto(item, game);
         }
 
         public async Task<LibraryItemDto?> UpdateStatusAsync(string userId, int id, UpdateLibraryItemRequest request, CancellationToken cancellationToken)
@@ -98,7 +104,7 @@ namespace GameVault.Api.Services
 
             await db.SaveChangesAsync(cancellationToken);
 
-            return toDto(item, GameService.ToDto(item.Game));
+            return ToDto(item, GameService.ToDto(item.Game));
 
         }
 
@@ -134,7 +140,7 @@ namespace GameVault.Api.Services
                .OrderByDescending(entry => entry.CreatedAt)
                .ToListAsync(cancellationToken);
 
-            return entries.Select(entry => toDto(entry)).ToList();
+            return entries.Select(entry => ToDto(entry)).ToList();
 
         }
 
@@ -158,7 +164,7 @@ namespace GameVault.Api.Services
             db.ProgressEntries.Add(entry);
             await db.SaveChangesAsync(cancellationToken);
 
-            return toDto(entry);
+            return ToDto(entry);
         }
 
         public async Task<ProgressEntryDto?> UpdateEntryAsync(string userId, int libraryItemId, int entryId, ProgressEntryRequest request, CancellationToken cancellationToken)
@@ -175,7 +181,7 @@ namespace GameVault.Api.Services
 
             await db.SaveChangesAsync(cancellationToken);
 
-            return toDto(entry);
+            return ToDto(entry);
         }
 
         public async Task<bool> RemoveEntryAsync(string userId, int libraryItemId, int entryId, CancellationToken cancellationToken)
@@ -203,16 +209,12 @@ namespace GameVault.Api.Services
             db.ProgressEntries.FirstOrDefaultAsync(
                 entry => entry.Id == entryId && entry.LibraryItemId == libraryItemId && entry.LibraryItem.UserId == userId, cancellationToken);
 
-        private static ProgressEntryDto toDto(ProgressEntry entry) => new(
+        private static ProgressEntryDto ToDto(ProgressEntry entry) => new(
             entry.Id,
             entry.LibraryItemId,
             entry.Text,
             entry.CreatedAt,
             entry.UpdatedAt);
-
-        // 2601 and 2627 are the SQL Server errors for a duplicate value in a unique index or key
-        // Other error, such as foreign key, must not become a 409
-        private static bool IsDuplicateKey(DbUpdateException exception) => exception.InnerException is SqlException { Number: 2601 or 2627 };
        
     }
 }
