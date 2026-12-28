@@ -1,13 +1,14 @@
 ﻿using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
-using GameVault.App.Services; 
+using GameVault.App.Services;
+using GameVault.App.Views;
 
 namespace GameVault.App.ViewModels
 {
     /// <summary>
-    /// Temp home page: shows that the token is sent to a protected endpoint
+    /// Profile tab
     /// </summary>
-    public partial class MainViewModel(IProfileApiService profileApiService, ITokenStorage tokenStorage) : BaseViewModel
+    public partial class ProfileViewModel(IProfileApiService profileApiService, ITokenStorage tokenStorage) : BaseViewModel
     {
         [ObservableProperty]
         private string greeting = string.Empty;
@@ -21,9 +22,9 @@ namespace GameVault.App.ViewModels
             {
                 var profile = await profileApiService.GetProfileAsync();
 
-                if(profile is null)
+                if (profile is null)
                 {
-                    await Shell.Current.GoToAsync("//LoginPage");
+                    await Shell.Current.GoToAsync($"//{nameof(LoginPage)}");
                     return;
                 }
 
@@ -35,8 +36,7 @@ namespace GameVault.App.ViewModels
         private async Task LogoutAsync()
         {
             tokenStorage.Clear();
-            await Shell.Current.GoToAsync("//LoginPage");
+            await Shell.Current.GoToAsync($"//{nameof(LoginPage)}");
         }
     }
-    
 }

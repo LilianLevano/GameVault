@@ -2,6 +2,7 @@
 using CommunityToolkit.Mvvm.Input;
 using GameVault.App.Controls;
 using GameVault.App.Services;
+using GameVault.App.Views;
 using GameVault.Models;
 
 namespace GameVault.App.ViewModels
@@ -59,7 +60,7 @@ namespace GameVault.App.ViewModels
 
                 if(login == true)
                 {
-                    await Shell.Current.GoToAsync("//MainPage");
+                    await Shell.Current.GoToAsync($"//{nameof(CatalogPage)}");
                 }
                 else
                 {

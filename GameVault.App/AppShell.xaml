@@ -7,7 +7,28 @@
        FlyoutBehavior="Disabled">
 
     <!-- The first item is the start page -->
+    <ShellContent ContentTemplate="{DataTemplate views:StartPage}" Route="StartPage" />
+
+    <!-- Outside the TabBar, so without tabs -->
     <ShellContent ContentTemplate="{DataTemplate views:LoginPage}" Route="LoginPage" />
-    <ShellContent ContentTemplate="{DataTemplate views:MainPage}" Route="MainPage" />
+
+    <TabBar>
+        <ShellContent Title="Catalogus"
+                      Icon="tab_catalog.png"
+                      ContentTemplate="{DataTemplate views:CatalogPage}"
+                      Route="CatalogPage" />
+        <ShellContent Title="Bibliotheek"
+              Icon="tab_library.png"
+              ContentTemplate="{DataTemplate views:LibraryPage}"
+              Route="LibraryPage" />
+        <ShellContent Title="Wishlist"
+              Icon="tab_wishlist.png"
+              ContentTemplate="{DataTemplate views:WishlistPage}"
+              Route="WishlistPage" />
+        <ShellContent Title="Profiel"
+              Icon="tab_profile.png"
+              ContentTemplate="{DataTemplate views:ProfilePage}"
+              Route="ProfilePage" />
+    </TabBar>
 
 </Shell>

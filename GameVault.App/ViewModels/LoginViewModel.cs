@@ -34,7 +34,7 @@ namespace GameVault.App.ViewModels
                 }
 
                 Password = string.Empty;
-                await Shell.Current.GoToAsync("//MainPage");
+                await Shell.Current.GoToAsync($"//{nameof(CatalogPage)}");
             });
         }
 

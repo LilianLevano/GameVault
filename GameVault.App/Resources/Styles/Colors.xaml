@@ -48,6 +48,7 @@
     <Color x:Key="TextPlaceholder">#6E6E6E</Color>
     <Color x:Key="ButtonPrimary">#E6E6E6</Color>
     <Color x:Key="ButtonPrimaryText">#0F0F0F</Color>
+    <Color x:Key="TabUnselected">#7A7A7A</Color>
 
     <!-- MessageBanner: the keys are {MessageKind}Background, {MessageKind}Stroke and {MessageKind}Text -->
     <Color x:Key="ErrorBackground">#4D171C</Color>
