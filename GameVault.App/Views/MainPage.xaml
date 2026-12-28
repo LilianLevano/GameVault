@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:controls="clr-namespace:GameVault.App.Controls"
+             xmlns:viewmodels="clr-namespace:GameVault.App.ViewModels"
+             x:Class="GameVault.App.Views.MainPage"
+             x:DataType="viewmodels:MainViewModel"
+             Shell.NavBarIsVisible="False">
+    <VerticalStackLayout Padding="24,48,24,24" Spacing="16">
+        <Label Text="GameVault" Style="{StaticResource AppTitle}" />
+        <controls:MessageBanner Text="{Binding Message}" Kind="{Binding MessageKind}" />
+        <Label Text="{Binding Greeting}" Style="{StaticResource AppSubtitle}" />
+        <ActivityIndicator IsRunning="{Binding IsBusy}" IsVisible="{Binding IsBusy}" />
+        <Button Text="Uitloggen" Command="{Binding LogoutCommand}" Style="{StaticResource PrimaryButton}" />
+    </VerticalStackLayout>
+</ContentPage>

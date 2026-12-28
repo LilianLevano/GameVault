@@ -1,0 +1,79 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:controls="clr-namespace:GameVault.App.Controls"
+             xmlns:viewmodels="clr-namespace:GameVault.App.ViewModels"
+             x:Class="GameVault.App.Views.RegisterPage"
+             x:DataType="viewmodels:RegisterViewModel"
+             Shell.NavBarIsVisible="False">
+    <ScrollView>
+        <VerticalStackLayout Padding="24,48,24,24" Spacing="16">
+            <Label Text="GameVault" Style="{StaticResource AppTitle}" />
+            <Label Text="Jouw gamebibliotheek" Style="{StaticResource AppSubtitle}" />
+
+            <controls:MessageBanner Text="{Binding Message}" Kind="{Binding MessageKind}" />
+
+            <Grid ColumnDefinitions="*,*" ColumnSpacing="12" >
+
+                <VerticalStackLayout Spacing="8">
+                    <Label  Text="Voornaam" Style="{StaticResource FieldLabel}"/>
+                    <Border  Style="{StaticResource FieldBorder}">
+                        <Entry 
+                               Text="{Binding FirstName}"
+                               Placeholder="John"
+                               Style="{StaticResource FieldEntry}"
+                       />
+                    </Border>
+
+                </VerticalStackLayout>
+
+                <VerticalStackLayout Spacing="8" Grid.Column="1">
+                    <Label  Text="Achternaam" Style="{StaticResource FieldLabel}"/>
+                    <Border Style="{StaticResource FieldBorder}">
+                        <Entry 
+                               Text="{Binding LastName}"
+                               Placeholder="Doe"
+                               Style="{StaticResource FieldEntry}"
+                       />
+                    </Border>
+                </VerticalStackLayout>
+            </Grid>
+
+            <VerticalStackLayout Spacing="8">
+                <Label Text="E-mail" Style="{StaticResource FieldLabel}" />
+                <Border Style="{StaticResource FieldBorder}">
+                    <Entry Text="{Binding Email}"
+                               Placeholder="naam@voorbeeld.be"
+                               Keyboard="Email"
+                               Style="{StaticResource FieldEntry}" />
+                </Border>
+            </VerticalStackLayout>
+
+            <VerticalStackLayout Spacing="8">
+                <Label Text="Wachtwoord" Style="{StaticResource FieldLabel}" />
+                <controls:PasswordEntry Text="{Binding Password}" />
+            </VerticalStackLayout>
+
+            <VerticalStackLayout Spacing="8">
+                <Label Text="Bevestig wachtwoord" Style="{StaticResource FieldLabel}" />
+                <controls:PasswordEntry Text="{Binding ConfirmPassword}" />
+            </VerticalStackLayout>
+
+            <Button Text="Registreren"
+                        Command="{Binding RegisterCommand}"
+                        Style="{StaticResource PrimaryButton}"
+                        Margin="0,20,0,0" />
+
+            <ActivityIndicator IsRunning="{Binding IsBusy}" IsVisible="{Binding IsBusy}" />
+
+            <HorizontalStackLayout HorizontalOptions="Center" Spacing="4">
+                <Label Text="Al een account?" Style="{StaticResource LinkText}" />
+                <Label Text="Inloggen" Style="{StaticResource LinkAction}">
+                    <Label.GestureRecognizers>
+                        <TapGestureRecognizer Command="{Binding GoToLoginCommand}" />
+                    </Label.GestureRecognizers>
+                </Label>
+            </HorizontalStackLayout>
+        </VerticalStackLayout>
+    </ScrollView>
+</ContentPage>

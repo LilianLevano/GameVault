@@ -1,3 +1,6 @@
+using GameVault.App.Services;
+using GameVault.App.ViewModels;
+using GameVault.App.Views;
 using Microsoft.Extensions.Logging;
 
 namespace GameVault.App;
@@ -15,10 +18,48 @@ public static class MauiProgram
 				fonts.AddFont("OpenSans-Semibold.ttf", "OpenSansSemibold");
 			});
 
+		RemoveEntryUnderline();
+
+		// Services 
+		builder.Services.AddSingleton<ITokenStorage, TokenStorage>();
+		builder.Services.AddTransient<AuthHeaderHandler>();
+
+		// No AuthHeaderHandler here: login and register work without a token
+		builder.Services.AddHttpClient<IAuthApiService, AuthApiService>(ConfigureApiClient);
+
+		// Every protected API services gets the hanlder
+		builder.Services.AddHttpClient<IProfileApiService, ProfileApiService>(ConfigureApiClient).AddHttpMessageHandler<AuthHeaderHandler>();
+
+		// Pages with their ViewModel
+		builder.Services.AddTransient<LoginPage>();
+        builder.Services.AddTransient<LoginViewModel>();
+        builder.Services.AddTransient<RegisterPage>();
+        builder.Services.AddTransient<RegisterViewModel>();
+        builder.Services.AddTransient<MainPage>();
+        builder.Services.AddTransient<MainViewModel>();
+
+
+
 #if DEBUG
-		builder.Logging.AddDebug();
+        builder.Logging.AddDebug();
 #endif
 
 		return builder.Build();
 	}
+
+    private static void ConfigureApiClient(HttpClient client)
+    {
+        client.BaseAddress = new Uri(ApiConfiguration.BaseUrl);
+        client.Timeout = TimeSpan.FromSeconds(15);
+    }
+
+    // Android draws its own line under an Entry; our fields already have a border
+    private static void RemoveEntryUnderline()
+    {
+#if ANDROID
+        Microsoft.Maui.Handlers.EntryHandler.Mapper.AppendToMapping("NoUnderline", (handler, view) =>
+            handler.PlatformView.BackgroundTintList =
+                Android.Content.Res.ColorStateList.ValueOf(Android.Graphics.Color.Transparent));
+#endif
+    }
 }
