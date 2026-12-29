@@ -29,6 +29,7 @@ public static class MauiProgram
 
 		// Every protected API services gets the hanlder
 		builder.Services.AddHttpClient<IProfileApiService, ProfileApiService>(ConfigureApiClient).AddHttpMessageHandler<AuthHeaderHandler>();
+		builder.Services.AddHttpClient<IGameApiService, GameApiService>(ConfigureApiClient).AddHttpMessageHandler<AuthHeaderHandler>();
 
 		// Pages with their ViewModel
 		builder.Services.AddTransient<LoginPage>();
@@ -39,6 +40,9 @@ public static class MauiProgram
         builder.Services.AddTransient<StartViewModel>();
         builder.Services.AddTransient<ProfilePage>();
         builder.Services.AddTransient<ProfileViewModel>();
+        builder.Services.AddTransient<CatalogPage>();
+        builder.Services.AddTransient<CatalogViewModel>();
+
 
 
 

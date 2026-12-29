@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentView xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             x:Class="GameVault.App.Controls.GameCover">
+    <Border BackgroundColor="{StaticResource CoverBackground}"
+            StrokeThickness="0"
+            StrokeShape="RoundRectangle 8">
+        <Grid>
+            <!-- Stays visible as long as there is no cover on top of it -->
+            <Image Source="cover_placeholder.png"
+                   WidthRequest="28"
+                   HeightRequest="28"
+                   HorizontalOptions="Center"
+                   VerticalOptions="Center" />
+            <Image x:Name="CoverImage" Aspect="AspectFill" />
+        </Grid>
+    </Border>
+</ContentView>
