@@ -47,6 +47,8 @@ public static class MauiProgram
         builder.Services.AddTransient<CatalogViewModel>();
         builder.Services.AddTransient<GameDetailPage>();
         builder.Services.AddTransient<GameDetailViewModel>();
+        builder.Services.AddTransient<LibraryPage>();
+        builder.Services.AddTransient<LibraryViewModel>();
 
 
 

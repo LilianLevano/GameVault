@@ -556,6 +556,13 @@
         <Setter Property="Padding" Value="14" />
     </Style>
 
+    <Style TargetType="Border" x:Key="ListRow">
+        <Setter Property="BackgroundColor" Value="{StaticResource FieldBackground}" />
+        <Setter Property="StrokeThickness" Value="0" />
+        <Setter Property="StrokeShape" Value="RoundRectangle 12" />
+        <Setter Property="Padding" Value="10" />
+    </Style>
+
 
 
 </ResourceDictionary>

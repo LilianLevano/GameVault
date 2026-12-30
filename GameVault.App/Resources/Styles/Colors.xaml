@@ -65,5 +65,12 @@
     <Color x:Key="WarningBackground">#43360C</Color>
     <Color x:Key="WarningStroke">#E0B83A</Color>
     <Color x:Key="WarningText">#FFEBB0</Color>
-    
+
+
+    <!-- StatusBadge: the keys are Status{LibraryStatus} -->
+    <Color x:Key="StatusBacklog">#7A7A7A</Color>
+    <Color x:Key="StatusPlaying">#FFFFFF</Color>
+    <Color x:Key="StatusCompleted">#B4B4B4</Color>
+    <Color x:Key="StatusDropped">#4F4F4F</Color>
+
 </ResourceDictionary>

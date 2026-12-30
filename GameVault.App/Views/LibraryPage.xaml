@@ -2,10 +2,93 @@
 <ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              xmlns:controls="clr-namespace:GameVault.App.Controls"
+             xmlns:converters="clr-namespace:GameVault.App.Converters"
+             xmlns:viewmodels="clr-namespace:GameVault.App.ViewModels"
+             xmlns:models="clr-namespace:GameVault.Models;assembly=GameVault.Models"
              x:Class="GameVault.App.Views.LibraryPage"
+             x:DataType="viewmodels:LibraryViewModel"
+             HideSoftInputOnTapped="True"
              Shell.NavBarIsVisible="False">
-    <VerticalStackLayout Padding="24,48,24,24" Spacing="16">
+    <ContentPage.Resources>
+        <converters:ShortDateConverter x:Key="ShortDate" />
+    </ContentPage.Resources>
+
+    <Grid RowDefinitions="Auto,Auto,Auto,Auto,Auto,*" RowSpacing="14" Padding="24,48,24,0">
         <controls:PageHeader Title="Bibliotheek" />
-        <Label Text="Hier verschijnen binnenkort de games uit je bibliotheek." Style="{StaticResource BodyMuted}" />
-    </VerticalStackLayout>
+
+        <controls:MessageBanner Grid.Row="1" Text="{Binding Message}" Kind="{Binding MessageKind}" />
+
+        <VerticalStackLayout Grid.Row="2" Spacing="10" IsVisible="{Binding ShowLatest}">
+            <Label Text="Laatst bijgewerkt" Style="{StaticResource SectionTitle}" />
+            <Border Style="{StaticResource Panel}">
+                <Border.GestureRecognizers>
+                    <TapGestureRecognizer Command="{Binding OpenItemCommand}" CommandParameter="{Binding LatestItem}" />
+                </Border.GestureRecognizers>
+                <Grid ColumnDefinitions="64,*,20" ColumnSpacing="14">
+                    <controls:GameCover ImageUrl="{Binding LatestItem.Game.ImageUrl}" HeightRequest="84" />
+                    <VerticalStackLayout Grid.Column="1" Spacing="8" VerticalOptions="Center">
+                        <Label Text="{Binding LatestItem.Game.Name}"
+                               Style="{StaticResource SectionTitle}"
+                               MaxLines="2"
+                               LineBreakMode="TailTruncation" />
+                        <controls:StatusBadge Status="{Binding LatestItem.Status}" />
+                    </VerticalStackLayout>
+                    <Image Grid.Column="2" Source="icon_chevron.png" WidthRequest="20" HeightRequest="20" VerticalOptions="Center" />
+                </Grid>
+            </Border>
+        </VerticalStackLayout>
+
+        <Label Grid.Row="3" Text="{Binding ListTitle}" Style="{StaticResource SectionTitle}" />
+
+        <Grid Grid.Row="4" ColumnDefinitions="*,48" ColumnSpacing="10">
+            <Border Style="{StaticResource SearchBorder}">
+                <Entry Text="{Binding SearchText}"
+                       Placeholder="Zoek in je bibliotheek..."
+                       ClearButtonVisibility="WhileEditing"
+                       MaxLength="100"
+                       Style="{StaticResource FieldEntry}" />
+            </Border>
+            <ImageButton Grid.Column="1"
+                         Source="icon_filter.png"
+                         Command="{Binding ChooseStatusCommand}"
+                         Style="{StaticResource RoundIconButton}"
+                         SemanticProperties.Description="Filteren op status" />
+        </Grid>
+
+        <CollectionView Grid.Row="5" ItemsSource="{Binding Items}" SelectionMode="None">
+            <CollectionView.ItemsLayout>
+                <LinearItemsLayout Orientation="Vertical" ItemSpacing="10" />
+            </CollectionView.ItemsLayout>
+            <CollectionView.ItemTemplate>
+                <DataTemplate x:DataType="models:LibraryItemDto">
+                    <Border Style="{StaticResource ListRow}">
+                        <Border.GestureRecognizers>
+                            <TapGestureRecognizer Command="{Binding OpenItemCommand, Source={RelativeSource AncestorType={x:Type viewmodels:LibraryViewModel}}, x:DataType=viewmodels:LibraryViewModel}"
+                                                  CommandParameter="{Binding .}" />
+                        </Border.GestureRecognizers>
+                        <Grid ColumnDefinitions="46,*,Auto" ColumnSpacing="12">
+                            <controls:GameCover ImageUrl="{Binding Game.ImageUrl}" HeightRequest="60" />
+                            <VerticalStackLayout Grid.Column="1" Spacing="6" VerticalOptions="Center">
+                                <Label Text="{Binding Game.Name}" Style="{StaticResource GameName}" />
+                                <controls:StatusBadge Status="{Binding Status}" />
+                            </VerticalStackLayout>
+                            <Label Grid.Column="2"
+                                   Text="{Binding UpdatedAt, Converter={StaticResource ShortDate}}"
+                                   Style="{StaticResource GameInfo}"
+                                   VerticalOptions="Center" />
+                        </Grid>
+                    </Border>
+                </DataTemplate>
+            </CollectionView.ItemTemplate>
+        </CollectionView>
+
+        <!-- Has no text as long as there are games or the list is not loaded -->
+        <Label Grid.Row="5" Text="{Binding EmptyText}" Style="{StaticResource BodyMuted}" VerticalOptions="Start" InputTransparent="True" />
+
+        <ActivityIndicator Grid.Row="5"
+                           IsRunning="{Binding IsBusy}"
+                           IsVisible="{Binding IsBusy}"
+                           HorizontalOptions="Center"
+                           VerticalOptions="Center" />
+    </Grid>
 </ContentPage>
