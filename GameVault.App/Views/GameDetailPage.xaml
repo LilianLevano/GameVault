@@ -1,0 +1,129 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:controls="clr-namespace:GameVault.App.Controls"
+             xmlns:viewmodels="clr-namespace:GameVault.App.ViewModels"
+             xmlns:models="clr-namespace:GameVault.Models;assembly=GameVault.Models"
+             x:Class="GameVault.App.Views.GameDetailPage"
+             x:DataType="viewmodels:GameDetailViewModel"
+             Shell.NavBarIsVisible="False">
+    <!-- The title and the message stay on the screen, only the content scrolls -->
+    <Grid RowDefinitions="Auto,Auto,*" RowSpacing="16" Padding="24,48,24,0">
+        <controls:PageHeader Title="{Binding Title}" BackCommand="{Binding GoBackCommand}" />
+
+        <controls:MessageBanner Grid.Row="1" Text="{Binding Message}" Kind="{Binding MessageKind}" />
+
+        <ScrollView Grid.Row="2" IsVisible="{Binding HasGame}">
+            <VerticalStackLayout Spacing="20" Padding="0,0,0,24">
+
+                <Grid ColumnDefinitions="*,*" ColumnSpacing="14">
+                    <controls:GameCover ImageUrl="{Binding Game.ImageUrl}" HeightRequest="150" VerticalOptions="Start" />
+                    <VerticalStackLayout Grid.Column="1" Spacing="10">
+                        <VerticalStackLayout>
+                            <Label Text="Genre" Style="{StaticResource GameInfo}" />
+                            <Label Text="{Binding GenresText}" Style="{StaticResource InfoValue}" />
+                        </VerticalStackLayout>
+                        <VerticalStackLayout>
+                            <Label Text="Release" Style="{StaticResource GameInfo}" />
+                            <Label Text="{Binding ReleasedText}" Style="{StaticResource InfoValue}" />
+                        </VerticalStackLayout>
+                        <VerticalStackLayout>
+                            <Label Text="Score" Style="{StaticResource GameInfo}" />
+                            <Label Text="{Binding RatingText}" Style="{StaticResource InfoValue}" />
+                        </VerticalStackLayout>
+                    </VerticalStackLayout>
+                </Grid>
+
+                <Grid ColumnDefinitions="*,*" ColumnSpacing="10">
+                    <Button Text="In bibliotheek"
+                            ImageSource="icon_add.png"
+                            ContentLayout="Left,6"
+                            Command="{Binding AddToLibraryCommand}"
+                            Style="{StaticResource PrimaryButton}"
+                            FontSize="14"
+                            Padding="8,0">
+                        <!-- RunAsync ignores a tap during a load, so the button shows it -->
+                        <Button.Triggers>
+                            <DataTrigger TargetType="Button" Binding="{Binding IsBusy}" Value="True">
+                                <Setter Property="IsEnabled" Value="False" />
+                                <Setter Property="Opacity" Value="0.5" />
+                            </DataTrigger>
+                        </Button.Triggers>
+                    </Button>
+                    <Button Grid.Column="1"
+                            Text="Op wishlist"
+                            ImageSource="icon_heart.png"
+                            ContentLayout="Left,6"
+                            Command="{Binding AddToWishlistCommand}"
+                            Style="{StaticResource SecondaryButton}"
+                            FontSize="14"
+                            Padding="8,0">
+                        <Button.Triggers>
+                            <DataTrigger TargetType="Button" Binding="{Binding IsBusy}" Value="True">
+                                <Setter Property="IsEnabled" Value="False" />
+                                <Setter Property="Opacity" Value="0.5" />
+                            </DataTrigger>
+                        </Button.Triggers>
+                    </Button>
+                </Grid>
+
+                <VerticalStackLayout Spacing="8">
+                    <Label Text="Over deze game" Style="{StaticResource SectionTitle}" />
+                    <Label Text="{Binding DescriptionText}"
+                           MaxLines="{Binding DescriptionMaxLines}"
+                           LineBreakMode="TailTruncation"
+                           Style="{StaticResource BodyMuted}" />
+                    <Label Text="{Binding DescriptionToggleText}"
+                           IsVisible="{Binding IsDescriptionLong}"
+                           Style="{StaticResource LinkAction}">
+                        <Label.GestureRecognizers>
+                            <TapGestureRecognizer Command="{Binding ToggleDescriptionCommand}" />
+                        </Label.GestureRecognizers>
+                    </Label>
+                </VerticalStackLayout>
+
+                <Border Style="{StaticResource Panel}">
+                    <VerticalStackLayout Spacing="12">
+                        <Label Text="DLC's" Style="{StaticResource SectionTitle}" />
+                        <Label Text="Geen DLC's voor deze game."
+                               IsVisible="{Binding HasNoDlcs}"
+                               Style="{StaticResource BodyMuted}" />
+
+                        <!-- BindableLayout and no CollectionView: a list that scrolls itself does not belong in a ScrollView -->
+                        <VerticalStackLayout Spacing="10" BindableLayout.ItemsSource="{Binding Dlcs}">
+                            <BindableLayout.ItemTemplate>
+                                <DataTemplate x:DataType="models:DlcDto">
+                                    <Grid ColumnDefinitions="48,*,Auto" ColumnSpacing="12">
+                                        <controls:GameCover ImageUrl="{Binding ImageUrl}" HeightRequest="48" />
+
+                                        <VerticalStackLayout Grid.Column="1" VerticalOptions="Center">
+                                            <Label Text="{Binding Name}" Style="{StaticResource GameName}" />
+                                            <Label Text="{Binding Released, StringFormat='{0:yyyy}'}" Style="{StaticResource GameInfo}" />
+                                        </VerticalStackLayout>
+
+                                        <!-- The command is in the ViewModel, not in the DlcDto -->
+                                        <Button Grid.Column="2"
+                                                Text="Bekijk"
+                                                Command="{Binding OpenDlcCommand, Source={RelativeSource AncestorType={x:Type viewmodels:GameDetailViewModel}}, x:DataType=viewmodels:GameDetailViewModel}"
+                                                CommandParameter="{Binding .}"
+                                                Style="{StaticResource SecondaryButton}"
+                                                FontSize="13"
+                                                HeightRequest="40"
+                                                CornerRadius="20"
+                                                VerticalOptions="Center" />
+                                    </Grid>
+                                </DataTemplate>
+                            </BindableLayout.ItemTemplate>
+                        </VerticalStackLayout>
+                    </VerticalStackLayout>
+                </Border>
+            </VerticalStackLayout>
+        </ScrollView>
+
+        <ActivityIndicator Grid.Row="2"
+                           IsRunning="{Binding IsBusy}"
+                           IsVisible="{Binding IsBusy}"
+                           HorizontalOptions="Center"
+                           VerticalOptions="Center" />
+    </Grid>
+</ContentPage>

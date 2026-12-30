@@ -52,6 +52,11 @@
             <CollectionView.ItemTemplate>
                 <DataTemplate x:DataType="models:GameDto">
                     <VerticalStackLayout Spacing="4">
+                        <VerticalStackLayout.GestureRecognizers>
+
+                            <TapGestureRecognizer Command="{Binding OpenGameCommand, Source={RelativeSource AncestorType={x:Type viewmodels:CatalogViewModel}}, x:DataType=viewmodels:CatalogViewModel}" CommandParameter="{Binding .}" />
+
+                        </VerticalStackLayout.GestureRecognizers>
                         <controls:GameCover ImageUrl="{Binding ImageUrl}" HeightRequest="145"/>
                         <Label Text="{Binding Name}" Style="{StaticResource GameName}" />
                         <Label Text="{Binding Released, StringFormat='{0:yyyy}'}" Style="{StaticResource GameInfo}"/>

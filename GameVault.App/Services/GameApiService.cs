@@ -27,5 +27,44 @@ namespace GameVault.App.Services
             return games;
 
         }
+
+        public async Task<List<DlcDto>?> GetDlcsAsync(int id)
+        {
+            string url = $"api/games/{id}/dlcs";
+
+            var response = await httpClient.GetAsync(url);
+
+            if(response.StatusCode == System.Net.HttpStatusCode.Unauthorized)
+            {
+                return null;
+            }
+            else
+            {
+                response.EnsureSuccessStatusCode();
+            }
+
+            var dlcs = await response.Content.ReadFromJsonAsync<List<DlcDto>>();
+            return dlcs;
+        }
+
+        public async Task<GameDto?> GetGameAsync(int id)
+        {
+            string url = $"api/games/{id}";
+
+            var response = await httpClient.GetAsync(url);
+
+            if (response.StatusCode == System.Net.HttpStatusCode.Unauthorized)
+            {
+                return null;
+            }
+            else
+            {
+                response.EnsureSuccessStatusCode();
+            }
+
+            var game = await response.Content.ReadFromJsonAsync<GameDto>();
+            return game;
+          
+        }
     }
 }

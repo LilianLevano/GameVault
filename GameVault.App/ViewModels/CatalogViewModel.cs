@@ -147,6 +147,12 @@ namespace GameVault.App.ViewModels
             return true;
         }
 
+        [RelayCommand]
+        private async Task OpenGameAsync(GameDto game)
+        {
+            await Shell.Current.GoToAsync(nameof(GameDetailPage), new ShellNavigationQueryParameters { [GameDetailViewModel.GameIdKey] = game.Id });
+        }
+
         private string BuildTitle()
         {
             var hasSearch = _currentSearch.Length > 0;

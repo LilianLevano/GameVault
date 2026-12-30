@@ -3,10 +3,19 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              x:Class="GameVault.App.Controls.PageHeader">
     <VerticalStackLayout Spacing="6">
-        <Label x:Name="TitleLabel" Style="{StaticResource PageTitle}" />
+        <Grid ColumnDefinitions="Auto, *">
+            <!-- Only visible on a page that sets BackCommand -->
+            <ImageButton x:Name="BackButton"
+                         IsVisible="False"
+                         Source="icon_back.png"
+                         Style="{StaticResource RoundIconButton}" 
+                         Margin="0, 0, 12, 0"
+                         SemanticProperties.Description="Terug"/>
+            <Label x:Name="TitleLabel" Grid.Column="1" Style="{StaticResource PageTitle}" VerticalOptions="Center"/>
+        </Grid>
         <BoxView BackgroundColor="{StaticResource ButtonPrimary}"
                  WidthRequest="48"
                  HeightRequest="3"
-                 HorizontalOptions="Start" />
+                 HorizontalOptions="Start"/>
     </VerticalStackLayout>
 </ContentView>

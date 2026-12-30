@@ -9,5 +9,6 @@ public partial class AppShell : Shell
 		InitializeComponent();
         // RegisterPage opens on top of LoginPage, so it is a route and not an item of the Shell
         Routing.RegisterRoute(nameof(RegisterPage), typeof(RegisterPage));
+        Routing.RegisterRoute(nameof(GameDetailPage), typeof(GameDetailPage));
     }
 }
