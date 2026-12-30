@@ -1,0 +1,131 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:controls="clr-namespace:GameVault.App.Controls"
+             xmlns:converters="clr-namespace:GameVault.App.Converters"
+             xmlns:viewmodels="clr-namespace:GameVault.App.ViewModels"
+             xmlns:models="clr-namespace:GameVault.Models;assembly=GameVault.Models"
+             x:Class="GameVault.App.Views.LibraryItemPage"
+             x:DataType="viewmodels:LibraryItemViewModel"
+             HideSoftInputOnTapped="True"
+             Shell.NavBarIsVisible="False">
+    <ContentPage.Resources>
+        <converters:ShortDateConverter x:Key="ShortDate" />
+        <converters:EntryDateConverter x:Key="EntryDate" />
+    </ContentPage.Resources>
+
+    <Grid RowDefinitions="Auto,Auto,*" RowSpacing="16" Padding="24,48,24,0">
+        <Grid ColumnDefinitions="*,Auto">
+            <controls:PageHeader Title="Mijn game" BackCommand="{Binding GoBackCommand}" />
+            <ImageButton Grid.Column="1"
+                         Source="icon_trash.png"
+                         IsVisible="{Binding HasItem}"
+                         Command="{Binding RemoveItemCommand}"
+                         Style="{StaticResource DangerIconButton}"
+                         VerticalOptions="Start"
+                         SemanticProperties.Description="Game verwijderen" />
+        </Grid>
+
+        <controls:MessageBanner Grid.Row="1" Text="{Binding Message}" Kind="{Binding MessageKind}" />
+
+        <ScrollView Grid.Row="2" IsVisible="{Binding HasItem}">
+            <VerticalStackLayout Spacing="20" Padding="0,0,0,24">
+
+                <Border Style="{StaticResource Panel}">
+                    <Grid ColumnDefinitions="56,*" ColumnSpacing="14">
+                        <controls:GameCover ImageUrl="{Binding Item.Game.ImageUrl}" HeightRequest="76" VerticalOptions="Start" />
+                        <VerticalStackLayout Grid.Column="1" VerticalOptions="Center">
+                            <Label Text="{Binding Item.Game.Name}" Style="{StaticResource SectionTitle}" />
+                            <Label Text="{Binding Item.AddedAt, Converter={StaticResource ShortDate}, StringFormat='In bibliotheek sinds {0}'}"
+                                   Style="{StaticResource GameInfo}" />
+                            <Label Text="Gamedetails bekijken" Style="{StaticResource LinkAction}">
+                                <Label.GestureRecognizers>
+                                    <TapGestureRecognizer Command="{Binding OpenGameCommand}" />
+                                </Label.GestureRecognizers>
+                            </Label>
+                        </VerticalStackLayout>
+                    </Grid>
+                </Border>
+
+                <VerticalStackLayout Spacing="8">
+                    <Label Text="Status" Style="{StaticResource FieldLabel}" />
+                    <Border Style="{StaticResource FieldBorder}">
+                        <Border.GestureRecognizers>
+                            <TapGestureRecognizer Command="{Binding ChooseStatusCommand}" />
+                        </Border.GestureRecognizers>
+                        <Grid ColumnDefinitions="*,20">
+                            <controls:StatusBadge Status="{Binding Item.Status}" VerticalOptions="Center" />
+                            <Image Grid.Column="1"
+                                   Source="icon_chevron.png"
+                                   Rotation="90"
+                                   WidthRequest="20"
+                                   HeightRequest="20"
+                                   VerticalOptions="Center" />
+                        </Grid>
+                    </Border>
+                </VerticalStackLayout>
+
+                <VerticalStackLayout Spacing="12">
+                    <Grid ColumnDefinitions="*,Auto">
+                        <Label Text="Logboek" Style="{StaticResource FieldLabel}" />
+                        <Label Grid.Column="1" Text="{Binding EntryCountText}" Style="{StaticResource GameInfo}" VerticalOptions="Center" />
+                    </Grid>
+
+                    <Grid ColumnDefinitions="*,48" ColumnSpacing="10">
+                        <Border Style="{StaticResource SearchBorder}">
+                            <Entry Text="{Binding NewEntryText}"
+                                   Placeholder="Wat heb je gedaan?"
+                                   ReturnType="Send"
+                                   ReturnCommand="{Binding AddEntryCommand}"
+                                   MaxLength="2000"
+                                   Style="{StaticResource FieldEntry}" />
+                        </Border>
+                        <ImageButton Grid.Column="1"
+                                     Source="icon_send.png"
+                                     Command="{Binding AddEntryCommand}"
+                                     Style="{StaticResource PrimaryIconButton}"
+                                     SemanticProperties.Description="Stap toevoegen" />
+                    </Grid>
+
+                    <VerticalStackLayout BindableLayout.ItemsSource="{Binding Entries}">
+                        <BindableLayout.ItemTemplate>
+                            <DataTemplate x:DataType="models:ProgressEntryDto">
+                                <Grid ColumnDefinitions="12,*" ColumnSpacing="14">
+                                    <!-- The command is in the ViewModel, not in the ProgressEntryDto -->
+                                    <Grid.GestureRecognizers>
+                                        <TapGestureRecognizer Command="{Binding OpenEntryMenuCommand, Source={RelativeSource AncestorType={x:Type viewmodels:LibraryItemViewModel}}, x:DataType=viewmodels:LibraryItemViewModel}"
+                                                              CommandParameter="{Binding .}" />
+                                    </Grid.GestureRecognizers>
+
+                                    <!-- The line of the timeline, with the dot on top of it -->
+                                    <BoxView BackgroundColor="{StaticResource FieldStroke}" WidthRequest="2" HorizontalOptions="Center" />
+                                    <BoxView Color="{StaticResource ButtonPrimary}"
+                                             BackgroundColor="Transparent"
+                                             WidthRequest="12"
+                                             HeightRequest="12"
+                                             CornerRadius="6"
+                                             Margin="0,2,0,0"
+                                             VerticalOptions="Start" />
+
+                                    <VerticalStackLayout Grid.Column="1" Spacing="2" Padding="0,0,0,18">
+                                        <Label Text="{Binding CreatedAt, Converter={StaticResource EntryDate}}"
+                                               Style="{StaticResource GameInfo}" />
+                                        <Label Text="{Binding Text}"
+                                               Style="{StaticResource BodyMuted}"
+                                               TextColor="{StaticResource TextPrimary}" />
+                                    </VerticalStackLayout>
+                                </Grid>
+                            </DataTemplate>
+                        </BindableLayout.ItemTemplate>
+                    </VerticalStackLayout>
+                </VerticalStackLayout>
+            </VerticalStackLayout>
+        </ScrollView>
+
+        <ActivityIndicator Grid.Row="2"
+                           IsRunning="{Binding IsBusy}"
+                           IsVisible="{Binding IsBusy}"
+                           HorizontalOptions="Center"
+                           VerticalOptions="Center" />
+    </Grid>
+</ContentPage>

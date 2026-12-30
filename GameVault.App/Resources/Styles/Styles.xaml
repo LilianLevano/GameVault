@@ -563,6 +563,15 @@
         <Setter Property="Padding" Value="10" />
     </Style>
 
+    <Style TargetType="ImageButton" x:Key="DangerIconButton" BasedOn="{StaticResource RoundIconButton}">
+        <Setter Property="BorderColor" Value="{StaticResource ErrorStroke}" />
+    </Style>
+
+    <Style TargetType="ImageButton" x:Key="PrimaryIconButton" BasedOn="{StaticResource RoundIconButton}">
+        <Setter Property="BackgroundColor" Value="{StaticResource ButtonPrimary}" />
+        <Setter Property="BorderWidth" Value="0" />
+    </Style>
+
 
 
 </ResourceDictionary>

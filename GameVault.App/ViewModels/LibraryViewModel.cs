@@ -5,7 +5,6 @@ using GameVault.App.Services;
 using GameVault.App.Views;
 using GameVault.Models;
 using System.Collections.ObjectModel;
-using static Java.Util.Jar.Attributes;
 
 namespace GameVault.App.ViewModels
 {
@@ -123,7 +122,7 @@ namespace GameVault.App.ViewModels
         [RelayCommand]
         private async Task OpenItemAsync(LibraryItemDto item)
         {
-            await Shell.Current.GoToAsync(nameof(GameDetailPage), new ShellNavigationQueryParameters { [GameDetailViewModel.GameIdKey] = item.Game.Id});
+            await Shell.Current.GoToAsync(nameof(LibraryItemPage), new ShellNavigationQueryParameters { [LibraryItemViewModel.ItemIdKey] = item.Id });
         }
     }
 }
