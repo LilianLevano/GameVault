@@ -34,7 +34,8 @@ namespace GameVault.App.ViewModels
                 }
 
                 Password = string.Empty;
-                await Shell.Current.GoToAsync($"//{nameof(CatalogPage)}");
+                // A new Shell: the tabs must not keep open pages of the previous account
+                Application.Current!.Windows[0].Page = new AppShell();
             });
         }
 
