@@ -51,6 +51,8 @@ public static class MauiProgram
         builder.Services.AddTransient<LibraryViewModel>();
         builder.Services.AddTransient<LibraryItemPage>();
         builder.Services.AddTransient<LibraryItemViewModel>();
+        builder.Services.AddTransient<WishlistPage>(); 
+        builder.Services.AddTransient<WishlistViewModel>();
 
 
 

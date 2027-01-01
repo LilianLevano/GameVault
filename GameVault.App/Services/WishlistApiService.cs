@@ -34,5 +34,16 @@ namespace GameVault.App.Services
 
             return AddGameResult.Added;
         }
+
+        public async Task<List<WishlistItemDto>?> GetAllAsync()
+        {
+            var response = await httpClient.GetAsync($"api/wishlist");
+            return await ApiCallExtensions.ReadOrNullAsync<List<WishlistItemDto>>(response);
+        }
+
+        public async Task<bool> RemoveAsync(int id)
+        {
+            return await ApiCallExtensions.DeleteOrFalseAsync(httpClient, $"api/wishlist/{id}");
+        }
     }
 }

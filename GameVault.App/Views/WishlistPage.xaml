@@ -2,10 +2,78 @@
 <ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              xmlns:controls="clr-namespace:GameVault.App.Controls"
+             xmlns:converters="clr-namespace:GameVault.App.Converters"
+             xmlns:viewmodels="clr-namespace:GameVault.App.ViewModels"
+             xmlns:models="clr-namespace:GameVault.Models;assembly=GameVault.Models"
              x:Class="GameVault.App.Views.WishlistPage"
+             x:DataType="viewmodels:WishlistViewModel"
              Shell.NavBarIsVisible="False">
-    <VerticalStackLayout Padding="24,48,24,24" Spacing="16">
-        <controls:PageHeader Title="Wishlist" />
-        <Label Text="Hier verschijnen binnenkort de games die je nog wil spelen." Style="{StaticResource BodyMuted}" />
-    </VerticalStackLayout>
+    <ContentPage.Resources>
+        <converters:ShortDateConverter x:Key="ShortDate" />
+    </ContentPage.Resources>
+
+    <Grid RowDefinitions="Auto,Auto,*" RowSpacing="16" Padding="24,48,24,0">
+        <Grid ColumnDefinitions="*,Auto">
+            <controls:PageHeader Title="Wishlist" />
+            <Label Grid.Column="1" Text="{Binding CountText}" Style="{StaticResource GameInfo}" VerticalOptions="End" />
+        </Grid>
+
+        <controls:MessageBanner Grid.Row="1" Text="{Binding Message}" Kind="{Binding MessageKind}" />
+
+        <CollectionView Grid.Row="2" ItemsSource="{Binding Items}" SelectionMode="None">
+            <CollectionView.ItemsLayout>
+                <LinearItemsLayout Orientation="Vertical" ItemSpacing="14" />
+            </CollectionView.ItemsLayout>
+            <CollectionView.ItemTemplate>
+                <DataTemplate x:DataType="models:WishlistItemDto">
+                    <Border Style="{StaticResource Panel}">
+                        <Border.GestureRecognizers>
+                            <TapGestureRecognizer Command="{Binding OpenGameCommand, Source={RelativeSource AncestorType={x:Type viewmodels:WishlistViewModel}}, x:DataType=viewmodels:WishlistViewModel}"
+                                                  CommandParameter="{Binding .}"/>
+                        </Border.GestureRecognizers>
+
+                        <Grid ColumnDefinitions="56,*,48" RowDefinitions="Auto,Auto" ColumnSpacing="12" RowSpacing="12">
+                            <controls:GameCover ImageUrl="{Binding Game.ImageUrl}" HeightRequest="76" />
+
+                            <VerticalStackLayout Grid.Column="1" Spacing="4" VerticalOptions="Center">
+                                <Label Text="{Binding Game.Name}"
+                                       Style="{StaticResource SectionTitle}"
+                                       MaxLines="2"
+                                       LineBreakMode="TailTruncation" />
+                                <Label Text="{Binding AddedAt, Converter={StaticResource ShortDate}, StringFormat='Op je wishlist sinds {0}'}"
+                                       Style="{StaticResource GameInfo}" />
+                            </VerticalStackLayout>
+                            <ImageButton Grid.Column="2" 
+                                         VerticalOptions="Start" 
+                                         Source="icon_trash.png" 
+                                         Style="{StaticResource DangerIconButton}" 
+                                         SemanticProperties.Description="Game verwijderen"
+                                         Command="{Binding RemoveItemCommand, Source={RelativeSource AncestorType={x:Type viewmodels:WishlistViewModel}}, x:DataType=viewmodels:WishlistViewModel}"
+                                         CommandParameter="{Binding .}"/>
+                            <Button Grid.Row="1" 
+                                    Grid.ColumnSpan="3"
+                                    Text="Gekocht"
+                                    ImageSource="icon_check.png"
+                                    ContentLayout="Left, 6"
+                                    Style="{StaticResource SecondaryButton}"
+                                    FontSize="14"
+                                    HeightRequest="40"
+                                    CornerRadius="20"
+                                    Command="{Binding MarkAsBoughtCommand, Source={RelativeSource AncestorType={x:Type viewmodels:WishlistViewModel}}, x:DataType=viewmodels:WishlistViewModel}"
+                                    CommandParameter="{Binding .}"/>
+                        </Grid>
+                    </Border>
+                </DataTemplate>
+            </CollectionView.ItemTemplate>
+        </CollectionView>
+
+        <!-- Has no text as long as there are games or the list is not loaded -->
+        <Label Grid.Row="2" Text="{Binding EmptyText}" Style="{StaticResource BodyMuted}" VerticalOptions="Start" InputTransparent="True" />
+
+        <ActivityIndicator Grid.Row="2"
+                           IsRunning="{Binding IsBusy}"
+                           IsVisible="{Binding IsBusy}"
+                           HorizontalOptions="Center"
+                           VerticalOptions="Center" />
+    </Grid>
 </ContentPage>
