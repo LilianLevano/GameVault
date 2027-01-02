@@ -11,5 +11,8 @@ namespace GameVault.App.Services
         /// Returns null if the user is not logged in anymore (401).
         /// </summary>
         Task<ProfileResponse?> GetProfileAsync();
+
+        Task<IReadOnlyList<string>?> UpdateProfileAsync(UpdateProfileRequest request);
+        Task<IReadOnlyList<string>?> ChangePasswordAsync(ChangePasswordRequest request);
     }
 }

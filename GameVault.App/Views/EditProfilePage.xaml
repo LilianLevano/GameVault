@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:controls="clr-namespace:GameVault.App.Controls"
+             xmlns:viewmodels="clr-namespace:GameVault.App.ViewModels"
+             x:Class="GameVault.App.Views.EditProfilePage"
+             x:DataType="viewmodels:EditProfileViewModel"
+             HideSoftInputOnTapped="True"
+             Shell.NavBarIsVisible="False"
+             Shell.TabBarIsVisible="False">
+    <Grid RowDefinitions="Auto,Auto,*" RowSpacing="16" Padding="24,48,24,0">
+        <controls:PageHeader Title="Profiel bewerken" BackCommand="{Binding GoBackCommand}" />
+
+        <!-- Outside the ScrollView: the save button is at the bottom, and the message must stay visible -->
+        <controls:MessageBanner Grid.Row="1" Text="{Binding Message}" Kind="{Binding MessageKind}" />
+
+        <ScrollView Grid.Row="2" IsVisible="{Binding HasProfile}">
+            <VerticalStackLayout Spacing="16" Padding="0,0,0,24">
+
+                <Grid ColumnDefinitions="*,*" ColumnSpacing="12">
+                    <VerticalStackLayout Spacing="8">
+                        <Label Text="Voornaam" Style="{StaticResource FieldLabel}" />
+                        <Border Style="{StaticResource FieldBorder}">
+                            <Entry Text="{Binding FirstName}" MaxLength="100" Style="{StaticResource FieldEntry}" />
+                        </Border>
+                    </VerticalStackLayout>
+
+                    <VerticalStackLayout Grid.Column="1" Spacing="8">
+                        <Label Text="Achternaam" Style="{StaticResource FieldLabel}" />
+                        <Border Style="{StaticResource FieldBorder}">
+                            <Entry Text="{Binding LastName}" MaxLength="100" Style="{StaticResource FieldEntry}" />
+                        </Border>
+                    </VerticalStackLayout>
+                </Grid>
+
+                <VerticalStackLayout Spacing="8">
+                    <Label Text="E-mail" Style="{StaticResource FieldLabel}" />
+                    <Border Style="{StaticResource FieldBorder}">
+                        <Entry Text="{Binding Email}" Keyboard="Email" MaxLength="256" Style="{StaticResource FieldEntry}" />
+                    </Border>
+                </VerticalStackLayout>
+
+                <Border Style="{StaticResource Panel}">
+                    <VerticalStackLayout Spacing="12">
+                        <Label Text="Wachtwoord wijzigen" Style="{StaticResource SectionTitle}" />
+                        <Label Text="Laat leeg als je je wachtwoord niet wilt wijzigen." Style="{StaticResource GameInfo}" />
+
+                        <Label Text="Huidig wachtwoord" Style="{StaticResource FieldLabel}" />
+                        <controls:PasswordEntry Text="{Binding CurrentPassword}" />
+
+                        <Label Text="Nieuw wachtwoord" Style="{StaticResource FieldLabel}" />
+                        <controls:PasswordEntry Text="{Binding NewPassword}" />
+
+                        <Label Text="Bevestig nieuw wachtwoord" Style="{StaticResource FieldLabel}" />
+                        <controls:PasswordEntry Text="{Binding ConfirmPassword}" />
+                    </VerticalStackLayout>
+                </Border>
+
+                <Button Text="Wijzigingen opslaan" Command="{Binding SaveCommand}" Style="{StaticResource PrimaryButton}" />
+            </VerticalStackLayout>
+        </ScrollView>
+
+        <ActivityIndicator Grid.Row="2"
+                           IsRunning="{Binding IsBusy}"
+                           IsVisible="{Binding IsBusy}"
+                           HorizontalOptions="Center"
+                           VerticalOptions="Center" />
+    </Grid>
+</ContentPage>

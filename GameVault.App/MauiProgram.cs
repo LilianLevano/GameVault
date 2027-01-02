@@ -53,6 +53,8 @@ public static class MauiProgram
         builder.Services.AddTransient<LibraryItemViewModel>();
         builder.Services.AddTransient<WishlistPage>(); 
         builder.Services.AddTransient<WishlistViewModel>();
+        builder.Services.AddTransient<EditProfilePage>();
+        builder.Services.AddTransient<EditProfileViewModel>();
 
 
 

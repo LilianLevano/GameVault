@@ -83,6 +83,10 @@ namespace GameVault.App.ViewModels
         }
 
         [RelayCommand]
+        private Task EditProfileAsync() => Shell.Current.GoToAsync(nameof(EditProfilePage));
+
+
+        [RelayCommand]
         private async Task LogoutAsync()
         {
             tokenStorage.Clear();

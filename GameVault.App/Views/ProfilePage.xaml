@@ -14,7 +14,7 @@
             <controls:MessageBanner Text="{Binding Message}" Kind="{Binding MessageKind}" />
 
             <Border Style="{StaticResource Panel}" IsVisible="{Binding HasProfile}">
-                <Grid ColumnDefinitions="52,*" ColumnSpacing="14">
+                <Grid ColumnDefinitions="52,*,48" ColumnSpacing="14">
                     <Border BackgroundColor="{StaticResource ButtonPrimary}"
                             StrokeThickness="0"
                             StrokeShape="RoundRectangle 26"
@@ -36,6 +36,12 @@
                                MaxLines="1"
                                LineBreakMode="TailTruncation"/>
                     </VerticalStackLayout>
+                    <ImageButton Grid.Column="2"
+                                 Source="icon_edit.png"
+                                 Command="{Binding EditProfileCommand}"
+                                 Style="{StaticResource RoundIconButton}"
+                                 VerticalOptions="Center"
+                                 SemanticProperties.Description="Profiel bewerken" />
                 </Grid>
             </Border>
 
@@ -61,7 +67,7 @@
                         </BindableLayout.ItemTemplate>
 
                     </VerticalStackLayout>
-                    
+
                 </VerticalStackLayout>
             </Border>
 
